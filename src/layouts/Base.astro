@@ -1,0 +1,92 @@
+---
+import '../styles/global.css';
+import { site } from '../data/site.js';
+
+const { title, description, ogImage = site.ogImage, footerEmail = true } = Astro.props;
+const canonical = new URL(Astro.url.pathname, site.url).href;
+
+// Analytics. Fill these in after creating the sites; empty values render nothing.
+const CF_BEACON_TOKEN = ''; // Cloudflare Web Analytics token
+const UMAMI_WEBSITE_ID = ''; // Umami Cloud website ID
+---
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL(ogImage, site.url).href} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon-dark.png" media="(prefers-color-scheme: light)" />
+    <link rel="icon" href="/favicon-light.png" media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script is:inline>
+      try {
+        const t = localStorage.getItem('theme');
+        if (t) document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+    {CF_BEACON_TOKEN && (
+      <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: CF_BEACON_TOKEN })}></script>
+    )}
+    {UMAMI_WEBSITE_ID && (
+      <script defer src="https://cloud.umami.is/script.js" data-website-id={UMAMI_WEBSITE_ID}></script>
+    )}
+  </head>
+  <body>
+    <header class="nav" id="top">
+      <a href="/" class="nav-name">Miguel Spinola</a>
+      <nav>
+        <a href="/work" aria-current={Astro.url.pathname.startsWith('/work') ? 'page' : undefined}>Work</a>
+        <a href="/craft" aria-current={Astro.url.pathname.startsWith('/craft') ? 'page' : undefined}>Craft</a>
+        <a href="/about" aria-current={Astro.url.pathname.startsWith('/about') ? 'page' : undefined}>About</a>
+        <button class="theme-toggle" type="button" aria-label="Toggle light and dark mode"><span></span></button>
+      </nav>
+    </header>
+
+    <main>
+      <slot />
+    </main>
+
+    <footer class="footer">
+      <a href="#top">↑ Back to top</a>
+      <span>© 2026 - Portugal, <time class="clock">--:--:--</time></span>
+      {footerEmail ? <a href={`mailto:${site.email}`}>{site.email}</a> : <span></span>}
+      <span class="footer-social">
+        <a href={site.instagram} target="_blank" rel="noopener">Instagram</a>
+        <a href={site.linkedin} target="_blank" rel="noopener">LinkedIn</a>
+      </span>
+    </footer>
+
+    <script>
+      // Live Lisbon clock in the footer
+      const clocks = document.querySelectorAll('.clock');
+      const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+      const tick = () => clocks.forEach((c) => (c.textContent = fmt.format(new Date())));
+      tick();
+      setInterval(tick, 1000);
+
+      // Theme toggle
+      document.querySelector('.theme-toggle')?.addEventListener('click', () => {
+        const root = document.documentElement;
+        const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+        root.dataset.theme = next;
+        try { localStorage.setItem('theme', next); } catch (e) {}
+      });
+
+      // Reveal on scroll
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+        });
+      }, { rootMargin: '0px 0px -8% 0px' });
+      document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+    </script>
+  </body>
+</html>

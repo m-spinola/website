@@ -1,0 +1,75 @@
+---
+import Base from '../layouts/Base.astro';
+import Asset from '../components/Asset.astro';
+import { projects } from '../data/projects.js';
+import layouts from '../data/layouts.json';
+
+export function getStaticPaths() {
+  return projects.map((p, i) => ({
+    params: { slug: p.slug },
+    props: { project: p, next: projects[(i + 1) % projects.length] },
+  }));
+}
+
+const { project: p, next } = Astro.props;
+const rows = layouts[p.layout];
+const textAfter = (i) => p.body.filter((b) => b.afterRow === i + 1);
+const ogImage = `/images/${p.thumbnail}.jpg`;
+---
+<Base title={p.metaTitle} description={p.description} ogImage={ogImage}>
+  <article class="case">
+    <header class="case-head">
+      <h1 class="reveal">{p.pageTitle ?? p.title}</h1>
+      <p class="reveal">{p.intro}</p>
+      <ul class="credits reveal">
+        {p.credits.map(([k, v]) => <li class="pill"><b>{k}:</b>&nbsp;{v}</li>)}
+      </ul>
+    </header>
+
+    {rows.map((row, i) => (
+      <>
+        <div class="row reveal">
+          {row.map((c, j) => (
+            <div class="cell" style={`left:${c.l}%;top:${c.t}%;width:${c.w}%;height:${c.h}%;--r:${c.ratio}`}>
+              <Asset name={c.name} alt={`${p.client}: ${c.name.replace(/^[a-z]+-/, '').replace(/-/g, ' ')}`} eager={i === 0} />
+            </div>
+          ))}
+        </div>
+        {textAfter(i).map((b) => <p class="case-text reveal">{b.text}</p>)}
+      </>
+    ))}
+
+    <a class="next" href={`/${next.slug}`}>
+      <span class="next-label">Next project →</span>
+      <span class="next-title">{next.title}</span>
+    </a>
+  </article>
+</Base>
+
+<style>
+  .case { padding-top: 8vh; }
+  .case-head { margin-bottom: 24px; }
+  .case-head h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 12px; }
+  .case-head p { font-size: 16px; line-height: 1.2; max-width: 1200px; margin-bottom: 20px; }
+  .credits { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .credits .pill { font-size: 12px; padding: 7px 10px; border-radius: 6px; }
+  .credits b { font-weight: 600; }
+
+  .row { position: relative; aspect-ratio: 1200 / 675; margin-bottom: var(--gap); }
+  .cell { position: absolute; }
+  .cell :global(img), .cell :global(.placeholder) { width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius); }
+
+  .case-text { font-size: 16px; line-height: 1.2; max-width: 75%; margin: 13vh auto; }
+
+  .next { display: block; padding: 18vh 0 10vh; text-align: center; }
+  .next-label { display: block; font-size: clamp(40px, 5vw, 70px); letter-spacing: -0.03em; }
+  .next-title { display: block; margin-top: 12px; color: var(--muted); font-size: 16px; }
+  .next:hover .next-label { opacity: 0.6; }
+
+  /* Stack the grid on small screens so half-width images stay readable */
+  @media (max-width: 760px) {
+    .row { aspect-ratio: auto; display: grid; gap: 8px; }
+    .cell { position: static; width: 100% !important; height: auto !important; aspect-ratio: var(--r); }
+    .case-text { max-width: none; margin: 8vh 0; }
+  }
+</style>

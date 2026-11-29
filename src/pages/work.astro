@@ -1,0 +1,35 @@
+---
+import Base from '../layouts/Base.astro';
+import { projects } from '../data/projects.js';
+---
+<Base
+  title="Work | Miguel Spinola"
+  description="Selected brand rollouts and large-scale work for global companies, from first decision to final delivery across digital and print."
+>
+  <section class="work">
+    <p class="intro reveal">Where creative vision meets technical execution. A selection of large-scale rollouts and brand work for global companies, from first decision to final delivery.</p>
+    <ol class="list">
+      {projects.map((p) => (
+        <li class="reveal">
+          <a href={`/${p.slug}`}>
+            <h2>{p.title}</h2>
+            <span class="tags"><span class="pill">{p.year}</span><span class="pill">{p.client}</span></span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </section>
+</Base>
+
+<style>
+  .work { padding: 22vh 0 16vh; margin-left: 34%; max-width: 760px; }
+  .intro { font-size: clamp(16px, 1.45vw, 22px); max-width: 30ch; margin-bottom: 12vh; }
+  .list { list-style: none; margin: 0; padding: 0; }
+  .list li { border-bottom: 1px solid var(--line); }
+  .list li:last-child { border-bottom: 0; }
+  .list a { display: block; padding: 20px 0 24px; }
+  .list h2 { font-size: clamp(44px, 7.5vw, 108px); line-height: 1; letter-spacing: -0.03em; transition: opacity 0.3s; }
+  .list a:hover h2 { opacity: 0.6; }
+  .tags { display: flex; gap: 6px; margin-top: 16px; }
+  @media (max-width: 760px) { .work { margin-left: 0; padding-top: 14vh; } }
+</style>

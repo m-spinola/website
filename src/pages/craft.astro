@@ -1,0 +1,29 @@
+---
+import Base from '../layouts/Base.astro';
+import Asset from '../components/Asset.astro';
+import { craft } from '../data/site.js';
+---
+<Base
+  title="Craft | Miguel Spinola"
+  description="A decade of hand-drawn logos, lettering and marks: the craft the rest of the work is built from."
+>
+  <section class="craft">
+    <p class="intro reveal">The hand behind the systems. A decade of logos, lettering and marks, drawn for clients and for practice.</p>
+    <div class="wall">
+      {craft.map((name) => (
+        <div class="mark reveal"><Asset name={name} dir="craft" alt={name} /></div>
+      ))}
+    </div>
+  </section>
+</Base>
+
+<style>
+  .craft { padding: 22vh 0 16vh; }
+  .intro { font-size: clamp(16px, 1.45vw, 22px); max-width: 30ch; margin: 0 0 14vh 34%; }
+  .wall { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); }
+  .mark { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; padding: 14%; border: 1px solid var(--line); border-radius: var(--radius); }
+  .mark :global(img) { max-height: 100%; width: auto; }
+  [data-theme='dark'] .mark :global(img) { filter: invert(1); }
+  .mark :global(.placeholder) { width: 100%; height: 100%; border-radius: 4px; }
+  @media (max-width: 900px) { .wall { grid-template-columns: repeat(2, 1fr); } .intro { margin-left: 0; } }
+</style>

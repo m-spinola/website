@@ -1,0 +1,19 @@
+---
+// Renders /public/<dir>/<name>.<ext> if the file exists, otherwise a labelled placeholder.
+// Drop exported files into public/<dir>/ with the Figma layer name and they appear on next build.
+import fs from 'node:fs';
+import path from 'node:path';
+
+const { name, dir = 'images', alt = '', class: cls = '', style = '', eager = false } = Astro.props;
+const exts = ['webp', 'jpg', 'jpeg', 'png', 'gif', 'svg'];
+const base = path.join(process.cwd(), 'public', dir);
+const found = exts.find((e) => fs.existsSync(path.join(base, `${name}.${e}`)));
+const src = found ? `/${dir}/${encodeURIComponent(name)}.${found}` : null;
+---
+{src ? (
+  <img src={src} alt={alt} class={cls} style={style} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+) : (
+  <div class:list={['placeholder', cls]} style={style} role="img" aria-label={alt}>
+    <span>{name}</span>
+  </div>
+)}
