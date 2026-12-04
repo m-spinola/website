@@ -9,26 +9,59 @@ export const site = {
 };
 
 // Client strip on the homepage. File names match the Figma layer names (public/logos/<name>.svg).
-// TODO: check this list against the locked client wall in 04-proof-points.
+// Order matches the Framer strip.
 export const logos = [
-  'S&P_Global', 'Robinhood', 'Grubhub', 'Intuit', 'Epic_Games', 'Colgate_Palmolive', 'Lyft', 'Meta',
-  'Nvidia', 'Reddit', 'Databricks', 'Snowflake', 'Grammarly', 'PMI', 'Salesforce', 'Califia_Farms',
-  'CocaCola', 'Booking', 'Cargill', 'The_Economist', 'Warner_Bros', 'Crocs', 'Fivetran', 'Albertsons',
+  'S&P_Global', 'Robinhood', 'Grubhub', 'Intuit', 'Epic_Games', 'Colgate_Palmolive', 'Lyft', 'Meta', 'Nvidia', 'Reddit', 'Databricks', 'Fivetran', 'Snowflake', 'Salesforce', 'Crocs', 'CocaCola', 'Booking', 'Warner_Bros', 'Grammarly', 'The_Economist', 'Albertsons',
 ];
 
 // Craft wall. File names match the Figma layer names (public/craft/<name>.svg).
-// Spartan Race left out: cut from the wall in July.
+// The 40 marks at full opacity in Figma (the dimmed 20% ones are cut), in Figma grid order.
 export const craft = [
-  'Martinellis', 'House Dance', 'Design for Love', 'Draft', 'Stussy', 'Ghost', 'Medusis', 'Tatoo Octo',
-  'Ace', 'Tattoo', 'Contina', 'AP', 'Britannia Romana', 'Search Scout', 'Energy', 'S Hex', 'A', 'Indruma',
-  'NG', 'Assap', 'Hex Symbol', 'S Symbol', 'DPB', 'Ancao', 'MML', 'Repto', 'Fusion Pro', 'This That',
-  'Own Your Style', 'So Nos Dois', 'Twenty Won Vintage', 'Broken Vibes', 'Illest', 'Simple', 'Lorem Ipsum',
-  'Olhao Algarve', 'Insight Booth', 'Come Chill', 'Birdbe', 'Lab', 'Link', 'Talent Tour', 'Buddy', 'Amadeo',
-  'Obey', 'Authenticity', 'EHF', 'Makes Life Easier', 'Music', 'Sanus', 'Endless', 'Choose Wisely',
+  'So Nos Dois',
+  'AP',
+  'Illest',
+  'Broken Vibes',
+  'S Hex',
+  'Own Your Style',
+  'A',
+  'Twenty Won Vintage',
+  'Obey',
+  'Search Scout',
+  'Link',
+  'Repto',
+  'Indruma',
+  'Lorem Ipsum',
+  'Contina',
+  'This That',
+  'NG',
+  'Insight Booth',
+  'Birdbe',
+  'MML',
+  'Energy',
+  'Simple',
+  'Olhao Algarve',
+  'Fusion Pro',
+  'EHF',
+  'Buddy',
+  'Talent Tour',
+  'Sanus',
+  'Ancao',
+  'Assap',
+  'Authenticity',
+  'S Symbol',
+  'Come Chill',
+  'Endless',
+  'Britannia Romana',
+  'Lab',
+  'Choose Wisely',
+  'DPB',
+  'Hex Symbol',
+  'Amadeo',
 ];
 
 export const career = [
-  ['Lead Creative at Superside', '2022 — Current'],
+  ['Brand Design Lead at DualEntry', '2026 — Current'],
+  ['Lead Creative at Superside', '2022 — 2026'],
   ['Senior Designer at KOBU Agency', '2017 — 2021'],
   ['Freelance Brand Designer at Triplesky', '2017'],
   ['Designer at Conrad Algarve', '2016 — 2017'],

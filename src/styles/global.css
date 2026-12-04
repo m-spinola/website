@@ -53,6 +53,8 @@ main { padding: 0 var(--pad); }
   font-weight: 500; letter-spacing: -0.03em;
   background: linear-gradient(var(--bg) 60%, transparent);
 }
+.nav-title { color: var(--muted); margin-left: 6px; }
+@media (max-width: 520px) { .nav-title { display: none; } }
 .nav nav { display: flex; gap: 24px; align-items: center; }
 .nav a { transition: opacity 0.2s; }
 .nav nav a:not([aria-current]):hover { opacity: 0.6; }
