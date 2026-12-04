@@ -9,8 +9,12 @@ const exts = ['webp', 'jpg', 'jpeg', 'png', 'gif', 'svg'];
 const base = path.join(process.cwd(), 'public', dir);
 const found = exts.find((e) => fs.existsSync(path.join(base, `${name}.${e}`)));
 const src = found ? `/${dir}/${encodeURIComponent(name)}.${found}` : null;
+// An .mp4 with the same name plays instead of the still (the still becomes its poster).
+const video = fs.existsSync(path.join(base, `${name}.mp4`)) ? `/${dir}/${encodeURIComponent(name)}.mp4` : null;
 ---
-{src ? (
+{video ? (
+  <video src={video} poster={src} class={cls} style={style} autoplay muted loop playsinline preload="metadata" aria-label={alt}></video>
+) : src ? (
   <img src={src} alt={alt} class={cls} style={style} loading={eager ? 'eager' : 'lazy'} decoding="async" />
 ) : (
   <div class:list={['placeholder', cls]} style={style} role="img" aria-label={alt}>

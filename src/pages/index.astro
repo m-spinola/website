@@ -124,7 +124,7 @@ const capabilities = [
   .projects .label { margin-bottom: 24px; padding-left: calc(100% / 6); }
   .cards { gap: var(--gap); animation-duration: 50s; }
   .card { display: block; width: clamp(260px, 26vw, 400px); }
-  .card :global(img), .card :global(.placeholder) { width: 100%; aspect-ratio: 600 / 675; object-fit: cover; border-radius: var(--radius); }
+  .card :global(img), .card :global(video), .card :global(.placeholder) { width: 100%; aspect-ratio: 600 / 675; object-fit: cover; border-radius: var(--radius); }
   .card-meta { display: flex; justify-content: space-between; padding-top: 10px; font-size: 14px; font-weight: 500; opacity: 0; transition: opacity 0.3s; }
   .card:hover .card-meta, .card:focus-visible .card-meta { opacity: 1; }
 

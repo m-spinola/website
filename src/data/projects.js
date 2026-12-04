@@ -70,7 +70,7 @@ export const projects = [
     title: 'Check Lyft Stadiums Takeover',
     client: 'Lyft',
     year: '2025',
-    thumbnail: 'thumbnail-lyft',
+    thumbnail: 'lyft-motion',
     metaTitle: 'Lyft Stadium Takeovers | Miguel Spinola',
     description:
       'Over 100 assets across 14 venues and 50+ formats in three weeks, built on a Figma master architecture that held every screen to spec.',

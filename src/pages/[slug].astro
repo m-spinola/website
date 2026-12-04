@@ -3,6 +3,8 @@ import Base from '../layouts/Base.astro';
 import Asset from '../components/Asset.astro';
 import { projects } from '../data/projects.js';
 import layouts from '../data/layouts.json';
+import fs from 'node:fs';
+import { site } from '../data/site.js';
 
 export function getStaticPaths() {
   return projects.map((p, i) => ({
@@ -14,7 +16,8 @@ export function getStaticPaths() {
 const { project: p, next } = Astro.props;
 const rows = layouts[p.layout];
 const textAfter = (i) => p.body.filter((b) => b.afterRow === i + 1);
-const ogImage = `/images/${p.thumbnail}.jpg`;
+// Social preview: public/og/<slug>.jpg if present, otherwise the site default
+const ogImage = fs.existsSync(`public/og/${p.slug}.jpg`) ? `/og/${p.slug}.jpg` : site.ogImage;
 ---
 <Base title={p.metaTitle} description={p.description} ogImage={ogImage}>
   <article class="case">
@@ -57,7 +60,7 @@ const ogImage = `/images/${p.thumbnail}.jpg`;
 
   .row { position: relative; aspect-ratio: 1200 / 675; margin-bottom: var(--gap); }
   .cell { position: absolute; }
-  .cell :global(img), .cell :global(.placeholder) { width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius); }
+  .cell :global(img), .cell :global(video), .cell :global(.placeholder) { width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius); }
 
   .case-text { font-size: 16px; line-height: 1.2; max-width: 75%; margin: 13vh auto; }
 
