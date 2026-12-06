@@ -2,7 +2,11 @@
 import Base from '../layouts/Base.astro';
 import Asset from '../components/Asset.astro';
 import { projects, homeOrder } from '../data/projects.js';
-import { logos, site } from '../data/site.js';
+import { logos as allLogos, site } from '../data/site.js';
+import fs from 'node:fs';
+
+// Only show logos that have a file in public/logos (missing ones are skipped, not placeholdered)
+const logos = allLogos.filter((l) => fs.existsSync(`public/logos/${l}.svg`));
 
 const cards = homeOrder.map((s) => projects.find((p) => p.slug === s));
 const stats = [
@@ -104,7 +108,7 @@ const capabilities = [
   .marquee:hover .marquee-track { animation-play-state: paused; }
   @keyframes scroll { to { transform: translateX(-50%); } }
   .logos { gap: 56px; align-items: center; }
-  .logo { height: 28px; display: flex; align-items: center; }
+  .logo { height: 24px; display: flex; align-items: center; }
   .logo :global(img) { height: 100%; width: auto; opacity: 0.7; }
   [data-theme='dark'] .logo :global(img) { filter: brightness(0) invert(1); }
   [data-theme='light'] .logo :global(img) { filter: brightness(0); }
