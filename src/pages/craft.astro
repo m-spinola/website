@@ -1,7 +1,8 @@
 ---
 import Base from '../layouts/Base.astro';
-import Asset from '../components/Asset.astro';
-import { craft } from '../data/site.js';
+import layout from '../data/craft-layout.json';
+// Positions and sizes copied from the Framer craft wall (measured at 1440px wide).
+// To add, move or resize a mark, edit src/data/craft-layout.json (values are % of the wall).
 ---
 <Base
   title="Craft | Miguel Spinola"
@@ -9,9 +10,15 @@ import { craft } from '../data/site.js';
 >
   <section class="craft">
     <p class="intro reveal">The hand behind the systems. A decade of logos, lettering and marks, drawn for clients and for practice.</p>
-    <div class="wall">
-      {craft.map((name) => (
-        <div class="mark reveal"><Asset name={name} dir="craft" alt={name} /></div>
+    <div class="wall" style={`aspect-ratio:${layout.ratio}`}>
+      {layout.items.map((m) => (
+        <img
+          class="mark"
+          src={`/craft/${encodeURIComponent(m.name)}.svg`}
+          alt={m.name}
+          loading="lazy"
+          style={`left:${m.l}%;top:${m.t}%;width:${m.w}%;`}
+        />
       ))}
     </div>
   </section>
@@ -19,11 +26,15 @@ import { craft } from '../data/site.js';
 
 <style>
   .craft { padding: 22vh 0 16vh; }
-  .intro { font-size: clamp(16px, 1.45vw, 22px); max-width: 30ch; margin: 0 0 14vh 34%; }
-  .wall { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); }
-  .mark { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; padding: 14%; border: 1px solid var(--line); border-radius: var(--radius); }
-  .mark :global(img) { max-height: 100%; width: auto; }
-  [data-theme='dark'] .mark :global(img) { filter: invert(1); }
-  .mark :global(.placeholder) { width: 100%; height: 100%; border-radius: 4px; }
-  @media (max-width: 900px) { .wall { grid-template-columns: repeat(2, 1fr); } .intro { margin-left: 0; } }
+  .intro { font-size: clamp(16px, 1.45vw, 22px); max-width: 30ch; margin: 0 0 10vh 34%; }
+  .wall { position: relative; margin: 0 calc(var(--pad) * -1); }
+  .mark { position: absolute; height: auto; transition: opacity 0.3s; }
+  [data-theme='light'] .mark { filter: invert(1); }
+
+  /* Small screens: drop the free layout for a simple two-column wall */
+  @media (max-width: 760px) {
+    .intro { margin-left: 0; }
+    .wall { aspect-ratio: auto !important; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 48px 24px; align-items: center; justify-items: center; }
+    .mark { position: static; width: auto !important; max-width: 100%; max-height: 120px; }
+  }
 </style>
