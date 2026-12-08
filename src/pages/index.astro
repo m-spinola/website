@@ -2,11 +2,8 @@
 import Base from '../layouts/Base.astro';
 import Asset from '../components/Asset.astro';
 import { projects, homeOrder } from '../data/projects.js';
-import { logos as allLogos, site } from '../data/site.js';
-import fs from 'node:fs';
-
-// Only show logos that have a file in public/logos (missing ones are skipped, not placeholdered)
-const logos = allLogos.filter((l) => fs.existsSync(`public/logos/${l}.svg`));
+import { site } from '../data/site.js';
+import logoSizes from '../data/logo-sizes.json';
 
 const cards = homeOrder.map((s) => projects.find((p) => p.slug === s));
 const stats = [
@@ -20,193 +17,201 @@ const capabilities = [
   ['Brand Standards', 'Interpreting what a brand needs to look like, defining what good means for it, and making the calls that keep it true as the work multiplies.'],
   ['Large-Scale Rollouts', 'Enterprise rollouts across digital and print, from first asset to full delivery, ending with the systems handed to the teams that run them.'],
 ];
+// Framer timings, in order: stat rows .4/.6/.8, dividers 0/.2/.4/.6 ; capability rows .4/.6/.8/1, dividers 0/.2/.4/.6/.8
+const statDelay = [0.4, 0.6, 0.8];
+const capDelay = [0.4, 0.6, 0.8, 1];
+const cardDelay = [0.4, 0.4, 0.6, 0.8, 1, 1.2];
+const EASE_A = '0.02, 0.61, 0.5, 1';
+const EASE_B = '0, 0.59, 0.35, 0.98';
 ---
 <Base
   title="Miguel Spinola | Brand Design Lead"
   description="Lead designer with over a decade in brand craft and design systems, working with enterprise brands from creative direction through technical execution."
   footerEmail={false}
+  footerCopy={true}
+  bare={true}
 >
-  <section class="hero grid12">
-    <h1 class="hero-title big" data-split data-delay="0.2">Brand craft through technical execution.</h1>
-    <p class="hero-sub lead" data-reveal data-delay="1">Built on over a decade of foundations, from lettering to full brand systems. At enterprise scale, that means deciding what good looks like and making sure it stays good.</p>
+  <section class="hero" id="hero">
+    <h1 class="hero-title t-hero" data-split data-onload data-start="0.4" data-stagger="0.2">Brand craft<br />through technical execution.</h1>
+    <div class="hero-spacer"></div>
+    <p class="hero-sub t-lead" data-a="fade" data-onload data-delay="1">Built on over a decade of foundations, from lettering to full brand systems. At enterprise scale, that means deciding what good looks like and making sure it stays good.</p>
   </section>
 
-  <section class="clients">
-    <h2 class="label">Work done for</h2>
-    <div class="marquee" aria-label="Clients">
-      <div class="marquee-track logos">
-        {[0, 1].map((dup) => logos.map((l) => (
-          <div class="logo" aria-hidden={dup ? 'true' : undefined}>
-            <Asset name={l} dir="logos" alt={dup ? '' : l === 'SP_Global' ? 'S&P Global' : l.replace(/_/g, ' ')} />
-          </div>
-        )))}
+  <section class="logos" id="logos">
+    <h2 class="t-lead logos-label" data-a="fade" data-trigger="#logos" data-offset="500" data-delay="0.2"><strong>Work done for</strong></h2>
+    <div class="logo-strip" data-ticker data-speed="50" data-hover="20" aria-label="Clients" data-a="fade" data-y="32" data-trigger="#logos" data-offset="500" data-delay="0.4" data-ease={EASE_B}>
+      <ul class="t-track">
+        {logoSizes.map((l) => (
+          <li class="logo" role="img" aria-label={l.alt}
+            style={`--m:url(/logos/${l.file}.svg);--dw:${l.d[0]}px;--dh:${l.d[1]}px;--tw:${l.t[0]}px;--th:${l.t[1]}px;--qw:${l.p[0]}px;--qh:${l.p[1]}px`}></li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="approach" id="approach">
+    <h2 class="t-lead approach-label" data-a="fade" data-trigger="#approach" data-offset="200" data-delay="0.2"><strong>Approach</strong></h2>
+    <div class="approach-body">
+      <p class="approach-text t-lead" data-a="fade" data-trigger="#approach" data-offset="200" data-delay="0.2">The craft leads, the systems carry it. I build the design systems that keep enterprise brand work consistent across hundreds of assets, with automation and AI where they earn their place, and judgment where it can't be delegated.</p>
+      <div class="stats">
+        {stats.map(([n, t, d], i) => (
+          <>
+            <div class="rule" data-a="line" data-trigger="#approach" data-offset="200" data-delay={String(i * 0.2)}></div>
+            <div class="stat" data-a="fade" data-trigger="#approach" data-offset="200" data-delay={String(statDelay[i])}>
+              <span class="stat-num t-stat">{n}</span>
+              <p class="stat-copy t-body"><strong>{t}</strong><br />{d}</p>
+            </div>
+          </>
+        ))}
+        <div class="rule" data-a="line" data-trigger="#approach" data-offset="200" data-delay="0.6"></div>
       </div>
     </div>
   </section>
 
-  <section class="approach grid12">
-    <h2 class="label approach-label">Approach</h2>
-    <p class="approach-text lead">The craft leads, the systems carry it. I build the design systems that keep enterprise brand work consistent across hundreds of assets, with automation and AI where they earn their place, and judgment where it can't be delegated.</p>
-    <div class="stats">
-      {stats.map(([n, t, d]) => (
-        <div class="stat" data-line>
-          <span class="stat-num big">{n}</span>
-          <p class="stat-copy"><strong>{t}</strong><br />{d}</p>
-        </div>
-      ))}
-    </div>
-  </section>
-
-  <section class="projects">
-    <h2 class="label projects-label">Projects</h2>
-    <div class="projects-slider" data-slider data-cursor="drag">
-      <div class="slider-track cards">
-        {[0, 1, 2].map((dup) => cards.map((p) => (
-          <a href={`/${p.slug}`} class="card" aria-hidden={dup ? 'true' : undefined} tabindex={dup ? -1 : undefined}>
-            <Asset name={p.thumbnail} alt={dup ? '' : `${p.title} for ${p.client}`} />
+  <section class="projects" id="projects">
+    <h2 class="t-lead projects-label" data-a="fade" data-y="16" data-trigger="#projects" data-offset="500" data-delay="0.2"><strong>Projects</strong></h2>
+    <div class="thumbs" data-ticker data-speed="0" data-hover="0" data-overflow="visible" data-cursor="drag">
+      <div class="t-track">
+        {cards.map((p, i) => (
+          <a href={`/${p.slug}`} class="card" data-a="fade" data-trigger="#projects" data-offset="500" data-delay={String(cardDelay[i])} data-ease={EASE_B}>
+            <Asset name={p.thumbnail} alt={`${p.title} for ${p.client}`} />
           </a>
-        )))}
+        ))}
       </div>
     </div>
   </section>
 
-  <section class="capabilities grid12">
-    <div class="cap-head" data-reveal>
-      <h2 class="label">Capabilities</h2>
-      <p class="lead">Everything the work covers, from craft to enterprise delivery, with the systems and standards in between.</p>
+  <section class="services">
+    <div class="cap-head" id="cap-head">
+      <h2 class="t-lead" data-a="fade" data-trigger="#cap-head" data-offset="800" data-delay="0.2"><strong>Capabilities</strong></h2>
+      <p class="t-lead" data-a="fade" data-trigger="#cap-head" data-offset="800" data-delay="0.4">Everything the work covers, from craft to enterprise delivery, with the systems and standards in between.</p>
     </div>
-    <ul class="cap-list">
-      {capabilities.map(([t, d]) => (
-        <li data-reveal data-line><h3 class="label">{t}</h3><p>{d}</p></li>
-      ))}
-    </ul>
-    <div class="cap-photo" data-reveal data-y="100">
-      <Asset name="portrait-home" alt="Miguel Spinola painting lettering on a wall" class="portrait" />
+    <div class="cap-grid">
+      <div class="cap-list">
+        {capabilities.map(([t, d], i) => (
+          <>
+            <div class="rule" data-a="line" data-trigger="#cap-head" data-offset="800" data-delay={String(i * 0.2)}></div>
+            <div class="service" data-a="fade" data-trigger="#cap-head" data-offset="800" data-delay={String(capDelay[i])}>
+              <h3 class="t-lead"><strong>{t}</strong></h3>
+              <p class="t-body">{d}</p>
+            </div>
+          </>
+        ))}
+        <div class="rule" data-a="line" data-trigger="#cap-head" data-offset="800" data-delay="0.8"></div>
+      </div>
+      <div class="portrait-wrap" data-a="fade" data-y="100" data-delay="0.4" data-dur="0.6" data-ease="0.12, 0.46, 0.5, 1">
+        <Asset name="portrait-home" alt="Miguel Spinola painting lettering on a wall" class="portrait" />
+      </div>
     </div>
   </section>
 
   <section class="contact">
-    <p class="contact-note" data-reveal>For projects or<br class="br-d" /> opportunities,<br class="br-dt" /> drop me an email<span class="contact-email"> at <a href={`mailto:${site.email}`}>{site.email}</a></span></p>
-    <a href={`mailto:${site.email}`} class="contact-big big" data-reveal aria-label={`Get in touch at ${site.email}`}>Get in touch</a>
+    <div class="contact-row">
+      <p class="contact-note t-body note-d" data-a="fade" data-delay="0.2">For projects or opportunities, <br />drop me an email</p>
+      <p class="contact-note t-body note-m" data-a="fade" data-delay="0.2"><a href={`mailto:${site.email}`}>For projects or opportunities drop me an email at <strong>{site.email}</strong></a></p>
+    </div>
+    <a href={`mailto:${site.email}`} class="contact-big" data-cursor="email" data-a="fade" data-delay="0.4" data-dur="0.6" data-ease="0.04, 0.49, 0.5, 1" aria-label={`Get in touch at ${site.email}`}><span>Get in touch</span></a>
   </section>
 </Base>
 
 <style>
-  /* ---------- Desktop (≥1440): 12-col grid, 40px padding ---------- */
-  .hero { min-height: calc(100vh - 70px); align-content: center; align-items: start; padding-bottom: 70px; }
-  .hero-title { grid-column: 1 / 6; font-size: var(--fs-hero); }
-  .hero-sub { grid-column: 7 / 10; }
+  /* ---------- Desktop (≥1440) ---------- */
+  .hero { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; padding: 180px 40px 240px; align-items: start; }
+  .hero-title { grid-column: span 5; }
+  .hero-spacer { grid-column: span 1; }
+  .hero-sub { grid-column: span 3; }
 
-  .clients { padding-top: 0; }
-  .clients .label { margin-bottom: 40px; }
-  .marquee { overflow: hidden; margin: 0 calc(var(--pad) * -1); }
-  .marquee-track { display: flex; width: max-content; animation: scroll 60s linear infinite; }
-  .marquee:hover .marquee-track { animation-play-state: paused; }
-  @keyframes scroll { to { transform: translateX(-50%); } }
-  .logos { gap: 56px; align-items: center; padding-right: 56px; }
-  .logo { height: 24px; display: flex; align-items: center; }
-  .logo :global(img) { height: 100%; width: auto; opacity: 0.7; }
-  [data-theme='dark'] .logo :global(img) { filter: brightness(0) invert(1); }
-  [data-theme='light'] .logo :global(img) { filter: brightness(0); }
-
-  .approach { padding-top: 285px; row-gap: 0; }
-  .approach-label { grid-column: 1 / 3; }
-  .approach-text { grid-column: 3 / 8; }
-  .stats { grid-column: 3 / 13; margin-top: 98px; }
-  .stat { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); column-gap: var(--col-gap); padding: 12px 0 20px; }
-  .stat-num { display: block; grid-column: 1 / 7; font-size: var(--fs-stat); }
-  .stat:nth-child(2) .stat-num { opacity: 0.85; }
-  .stat:nth-child(3) .stat-num { opacity: 0.7; }
-  .stat-copy { grid-column: 8 / 11; }
-  .stat-copy strong { font-weight: 600; }
-  .stats { position: relative; }
-  .stats::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--line); }
-
-  .projects { padding-top: 250px; }
-  .projects-label { margin-left: calc((100% - 11 * var(--col-gap)) / 12 * 2 + 2 * var(--col-gap)); margin-bottom: 47px; }
-  .projects-slider { margin: 0 calc(var(--pad) * -1); padding-left: var(--pad); }
-  .cards { gap: 24px; padding-right: 24px; }
-  .card { display: block; width: 600px; }
-  .card :global(img), .card :global(video), .card :global(.placeholder) { width: 100%; aspect-ratio: 600 / 675; object-fit: cover; }
-
-  .capabilities { padding-top: 343px; align-items: start; }
-  .cap-head { grid-column: 1 / 7; grid-row: 1; margin-bottom: 61px; }
-  .cap-head .label { margin-bottom: 9px; }
-  .cap-list { grid-column: 1 / 7; grid-row: 2; }
-  .cap-list li { padding: 18px 0 30px; }
-  .cap-list { border-bottom: 1px solid var(--line); }
-  .cap-list h3 { margin-bottom: 8px; }
-  .cap-photo { grid-column: 7 / 13; grid-row: 2; margin-top: 53px; }
-  :global(.portrait) { width: 100%; aspect-ratio: 660 / 964; object-fit: cover; border-radius: var(--radius); }
-
-  .contact { padding-top: 268px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); }
-  .contact-note { grid-column: 7 / 9; margin-bottom: 16px; }
-  .contact-email { display: none; }
-  @media (max-width: 1439.98px) { .br-d { display: none; } }
-  @media (max-width: 809.98px) { .br-dt { display: none; } }
-  .contact-big {
-    grid-column: 1 / -1; font-size: calc((100vw - 2 * var(--pad)) * 0.1924); line-height: 0.8; white-space: nowrap;
-    transition: opacity 0.3s;
+  .logos { display: flex; flex-direction: column; gap: 40px; padding: 0 var(--pad); }
+  .logos-label { white-space: pre; }
+  .logo-strip { width: 100%; height: 43px; display: flex; align-items: center; }
+  .logo-strip .t-track { gap: 48px; padding: 0; margin: 0; }
+  .logo {
+    flex: none; width: var(--dw); height: var(--dh); background: var(--logo);
+    -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat;
   }
-  .contact-big:hover { opacity: 0.7; }
+
+  .approach { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; padding: 240px 40px; align-items: start; }
+  .approach-label { grid-column: span 2; white-space: pre; }
+  .approach-body { grid-column: span 10; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 80px 24px; }
+  .approach-text { grid-column: span 5; }
+  .stats { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 16px; }
+  .rule { height: 1px; width: 100%; background: var(--line); flex: none; }
+  .stat { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); column-gap: 24px; align-items: center; }
+  .stat-num { grid-column: 1 / span 2; }
+  .stat-copy { grid-column: 8 / span 3; }
+
+  .projects { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; padding: 0 var(--pad); }
+  .projects-label { margin-left: calc((100% - 11 * 24px) / 12 * 2 + 48px); white-space: pre; }
+  .thumbs { height: 675px; }
+  .thumbs .t-track { gap: 24px; height: 100%; }
+  .card { display: block; flex: none; width: 600px; height: 100%; border-radius: 8px; overflow: hidden; }
+  .card :global(img), .card :global(video), .card :global(.placeholder) { width: 100%; height: 100%; object-fit: cover; }
+
+  .services { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 56px 24px; padding: 320px 40px; }
+  .cap-head { grid-column: span 6; display: flex; flex-direction: column; gap: 10px; }
+  .cap-grid { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+  .cap-list { display: flex; flex-direction: column; gap: 24px; }
+  .service { display: flex; flex-direction: column; gap: 8px; }
+  :global(.portrait) { width: 100%; aspect-ratio: 668 / 975; object-fit: cover; border-radius: 8px; }
+
+  .contact { display: flex; flex-direction: column; gap: 16px; padding: 0 var(--fpad); }
+  .contact-row { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; }
+  .contact-note { grid-column: 7 / span 2; }
+  .note-m { display: none; }
+  .contact-big { display: block; container-type: inline-size; width: 100%; }
+  .contact-big span {
+    display: block; white-space: pre; font-size: calc(100cqw * 0.190296); line-height: 0.8; letter-spacing: -0.03em;
+  }
 
   /* ---------- Tablet (810–1439) ---------- */
   @media (max-width: 1439.98px) {
-    .hero { min-height: 0; display: block; position: relative; padding: 136px 0 0; }
-    .hero-title { width: 57%; }
-    .hero-sub { position: absolute; top: 160px; left: 66.8%; width: 31.7%; }
-    .clients { padding-top: 269px; }
-    .clients .label { margin-bottom: 32px; }
-    .approach { display: block; padding-top: 163px; }
-    .approach-text { width: 65%; margin-top: 22px; }
-    .stats { margin-top: 91px; }
-    .stat { display: flex; justify-content: space-between; padding: 11px 0 20px; }
-    .stat-copy { width: 38%; }
-    .projects { padding-top: 117px; }
-    .projects-label { margin-left: 0; margin-bottom: 41px; }
-    .cards { gap: 24px; }
+    .hero { grid-template-rows: min-content; gap: 16px; padding: 120px 32px; }
+    .hero-title { grid-column: span 7; }
+    .hero-spacer { height: 319px; }
+    .hero-sub { grid-column: span 4; }
+    .logos-label { white-space: normal; width: 151px; }
+    .approach { display: flex; flex-direction: column; gap: 24px; padding: 120px 32px; }
+    .approach-label { white-space: normal; width: 151px; }
+    .approach-body { width: 100%; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    .approach-text { grid-column: span 8; }
+    .stat-copy { grid-column: 7 / span 4; }
+    .projects { gap: 32px; }
+    .projects-label { margin-left: 0; white-space: normal; }
+    .thumbs { height: 500px; }
     .card { width: 444px; }
-    .capabilities { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; padding-top: 135px; }
-    .cap-head { grid-column: 1 / -1; margin-bottom: 44px; }
-    .cap-head .lead { width: 93%; }
-    .cap-list { grid-column: 1; }
-    .cap-photo { grid-column: 2; margin-top: 52px; }
-    :global(.portrait) { aspect-ratio: 464 / 678; }
-    .contact { display: block; padding-top: 59px; }
-    .contact-note { margin-left: 42%; width: 38%; margin-bottom: 34px; }
+    .services { grid-template-columns: minmax(0, 1fr); padding: 120px 32px; }
+    .cap-head { grid-column: auto; }
+    .cap-grid { gap: 24px 16px; }
+    .note-d { display: none; }
+    .note-m { display: block; }
+    .contact-row .contact-note { grid-column: 6 / span 5; }
   }
 
   /* ---------- Phone (≤809) ---------- */
   @media (max-width: 809.98px) {
-    .hero { padding-top: 74px; }
-    .hero-title { width: 100%; }
-    .hero-sub { position: static; width: 100%; margin-top: 64px; }
-    .clients { padding-top: 171px; }
-    .clients .label { margin-bottom: 24px; }
-    .logos { gap: 40px; padding-right: 40px; }
-    .logo { height: 20px; }
-    .approach { padding-top: 151px; }
-    .approach-text { width: 100%; margin-top: 7px; }
-    .stats { margin-top: 51px; }
-    .stat { display: block; padding: 8px 0 25px; }
-    .stat-copy { width: 100%; margin-top: 8px; }
-    .projects { padding-top: 120px; }
-    .projects-label { margin-bottom: 23px; }
-    .cards { gap: 16px; padding-right: 16px; }
+    .hero { grid-template-rows: min-content; gap: 40px 8px; padding: 60px 16px 100px; }
+    .hero-title, .hero-sub { grid-column: 1 / -1; }
+    .hero-spacer { display: none; }
+    .logos { gap: 24px; padding: 60px 16px; }
+    .logos-label { width: auto; }
+    .logo-strip { height: 39px; }
+    .logo-strip .t-track { gap: 24px; }
+    .logo { width: var(--qw); height: var(--qh); }
+    .approach { gap: 8px; padding: 60px 16px; }
+    .approach-label { width: 100%; }
+    .approach-body { display: flex; flex-direction: column; gap: 40px; }
+    .stat { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+    .projects { gap: 16px; padding: 60px 16px; }
+    .thumbs { height: 450px; }
+    .thumbs .t-track { gap: 16px; }
     .card { width: 400px; }
-    .capabilities { display: block; padding-top: 131px; }
-    .cap-head { margin-bottom: 43px; }
-    .cap-head .lead { width: 100%; }
-    .cap-head .label { margin-bottom: 9px; }
-    .cap-list li { padding: 14px 0 26px; }
-    .cap-photo { margin-top: 125px; }
-    :global(.portrait) { aspect-ratio: 358 / 523; }
-    .contact { padding-top: 55px; margin: 0 calc(24px - var(--pad)); }
-    .contact-note { margin-left: auto; width: 246px; text-align: right; }
-    .contact-email { display: inline; }
-    .contact-email a { display: block; font-weight: 600; }
-    .contact-email { font-size: 0; }
-    .contact-email a { font-size: var(--fs-body); }
-    .contact-big { font-size: calc((100vw - 48px) * 0.1924); }
+    .services { display: flex; flex-direction: column; gap: 40px; padding: 60px 16px; }
+    .cap-grid { display: flex; flex-direction: column; gap: 24px; }
+    .portrait-wrap { width: 100%; }
+    .contact { padding-top: 60px; }
+    .contact-row .contact-note { grid-column: 4 / span 9; }
+  }
+  @media (min-width: 810px) and (max-width: 1439.98px) {
+    .logo { width: var(--tw); height: var(--th); }
   }
 </style>

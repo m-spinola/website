@@ -3,7 +3,7 @@ import '../styles/global.css';
 import { site } from '../data/site.js';
 import Motion from '../components/Motion.astro';
 
-const { title, description, ogImage = site.ogImage, footerEmail = true } = Astro.props;
+const { title, description, ogImage = site.ogImage, footerEmail = true, footerCopy = false, bare = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, site.url).href;
 
 // Analytics. Fill these in after creating the sites; empty values render nothing.
@@ -11,7 +11,7 @@ const CF_BEACON_TOKEN = ''; // Cloudflare Web Analytics token
 const UMAMI_WEBSITE_ID = ''; // Umami Cloud website ID
 ---
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -28,10 +28,12 @@ const UMAMI_WEBSITE_ID = ''; // Umami Cloud website ID
     <link rel="icon" href="/favicon-light.png" media="(prefers-color-scheme: dark)" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <script is:inline>
-      try {
-        const t = localStorage.getItem('theme');
-        if (t) document.documentElement.dataset.theme = t;
-      } catch (e) {}
+      // Follow the device setting unless the visitor has used the toggle
+      (function () {
+        let t = null;
+        try { t = localStorage.getItem('theme'); } catch (e) {}
+        document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      })();
     </script>
     {CF_BEACON_TOKEN && (
       <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: CF_BEACON_TOKEN })}></script>
@@ -42,14 +44,20 @@ const UMAMI_WEBSITE_ID = ''; // Umami Cloud website ID
   </head>
   <body>
     <header class="nav" id="top">
-      <a href="/" class="nav-name">Miguel Spinola <span class="nav-title">Brand Design Lead</span></a>
-      <nav class="nav-links">
-        <a class="u" href="/work" aria-current={Astro.url.pathname.startsWith('/work') ? 'page' : undefined}>Work</a>
-        <a class="u" href="/craft" aria-current={Astro.url.pathname.startsWith('/craft') ? 'page' : undefined}>Craft</a>
-        <a class="u" href="/about" aria-current={Astro.url.pathname.startsWith('/about') ? 'page' : undefined}>About</a>
-        <button class="theme-toggle" type="button" aria-label="Toggle light and dark mode"><span></span></button>
-      </nav>
-      <button class="menu-btn" type="button" aria-label="Open menu" aria-expanded="false"></button>
+      <div class="nav-bar">
+        <a href="/" class="nav-logo"><span class="nav-name">Miguel Spinola</span><span class="nav-title t-nav" aria-hidden="true">Brand Design Lead</span></a>
+        <div class="nav-right">
+          <nav class="nav-links t-nav">
+            <a class="u" href="/work" aria-current={Astro.url.pathname.startsWith('/work') ? 'page' : undefined}>Work</a>
+            <a class="u" href="/craft" aria-current={Astro.url.pathname.startsWith('/craft') ? 'page' : undefined}>Craft</a>
+            <a class="u" href="/about" aria-current={Astro.url.pathname.startsWith('/about') ? 'page' : undefined}>About</a>
+          </nav>
+          <button class="theme-toggle tt-s" type="button" role="switch" aria-label="Toggle dark mode">
+            <svg width="27" height="14" viewBox="0 0 27 14" aria-hidden="true"><rect x="0.5" y="0.5" width="26" height="13" rx="6.5" stroke-width="1" /><circle cx="7" cy="7" r="6.5" stroke-width="1" /></svg>
+          </button>
+        </div>
+        <button class="menu-btn" type="button" aria-label="Open menu" aria-expanded="false"><i></i><i></i></button>
+      </div>
     </header>
 
     <!-- Phone menu -->
@@ -59,20 +67,23 @@ const UMAMI_WEBSITE_ID = ''; // Umami Cloud website ID
         <a href="/craft">Craft</a>
         <a href="/about">About</a>
       </nav>
+      <div class="menu-line"></div>
       <div class="menu-foot">
         <a href={`mailto:${site.email}`}>{site.email}</a>
-        <button class="theme-toggle" type="button" aria-label="Toggle light and dark mode"><span></span></button>
+        <button class="theme-toggle tt-l" type="button" role="switch" aria-label="Toggle dark mode">
+          <svg width="53" height="28" viewBox="0 0 53 28" aria-hidden="true"><rect x="0.75" y="0.75" width="51.5" height="26.5" rx="13.25" stroke-width="1.5" /><circle cx="14" cy="14" r="13.25" stroke-width="1.5" /></svg>
+        </button>
       </div>
     </div>
 
-    <main>
+    <main class={bare ? 'bare' : undefined}>
       <slot />
     </main>
 
-    <footer class="footer">
+    <footer class="footer t-nav">
       <a class="u" href="#top">↑ Back to top</a>
-      <span class="footer-copy">© 2026 - Portugal, <time class="clock">--:--:--</time></span>
-      {footerEmail && <a class="footer-email" href={`mailto:${site.email}`}>{site.email}</a>}
+      {footerCopy && <span class="footer-copy">© 2026 - Portugal, <time class="clock">--:--:--</time></span>}
+      {footerEmail && <a class="footer-email u" href={`mailto:${site.email}`}>{site.email}</a>}
       <span class="footer-social">
         <a class="u" href={site.instagram} target="_blank" rel="noopener">Instagram</a>
         <a class="u" href={site.linkedin} target="_blank" rel="noopener">LinkedIn</a>
@@ -88,11 +99,19 @@ const UMAMI_WEBSITE_ID = ''; // Umami Cloud website ID
       setInterval(tick, 1000);
 
       // Theme toggle
-      document.querySelectorAll('.theme-toggle').forEach((b) => b.addEventListener('click', () => {
+      const toggles = document.querySelectorAll('.theme-toggle');
+      const sync = () => toggles.forEach((b) => {
+        const dark = document.documentElement.dataset.theme === 'dark';
+        b.setAttribute('aria-checked', String(dark));
+        b.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+      });
+      sync();
+      toggles.forEach((b) => b.addEventListener('click', () => {
         const root = document.documentElement;
         const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
         root.dataset.theme = next;
         try { localStorage.setItem('theme', next); } catch (e) {}
+        sync();
       }));
 
       // Phone menu
@@ -102,6 +121,7 @@ const UMAMI_WEBSITE_ID = ''; // Umami Cloud website ID
         menuBtn.setAttribute('aria-expanded', String(open));
         menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
         document.querySelector('.menu')?.setAttribute('aria-hidden', String(!open));
+        if (open) document.querySelector('.nav')?.classList.remove('nav-hidden');
       });
     </script>
     <Motion />

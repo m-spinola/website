@@ -1,95 +1,82 @@
 ---
-// Motion layer: matches the Framer site's interactions.
-//   [data-reveal]          fade + rise when scrolled into view (data-y, data-delay, data-ease="b")
-//   [data-split]           letter-by-letter reveal (data-y, data-delay)
-//   [data-line]            divider that grows from the left when scrolled into view
-//   .u                     underline that slides in on hover
-//   custom cursor          14px dot (difference blend); "Drag" pill over [data-cursor="drag"];
-//                          image preview over [data-cursor-img]
-//   [data-slider]          draggable, endlessly looping carousel
+// Motion layer. Every value is copied from the Framer site's own code.
+//   data-a="fade"   rise + fade in            (data-y, data-delay, data-dur, data-ease)
+//   data-a="line"   divider that grows from its top-left corner (scale 0 → 1)
+//   data-split      heading revealed line by line (data-start, data-stagger, data-y)
+//   data-onload     play on page load
+//   data-trigger    play when that section's top reaches data-offset px from the top of the window
+//                   (Framer "scroll target"); otherwise play when the element enters the window
+//   [data-ticker]   endless strip: data-speed (px/s), data-hover (% speed while hovered), draggable
+//   cursor          one shape that morphs: Ball → Drag → Email → Copied (spring, bounce .2, .4s)
 ---
 <div class="cursor" aria-hidden="true">
-  <span class="cursor-dot"></span>
-  <span class="cursor-pill">Drag</span>
-  <img class="cursor-img" alt="" />
+  <div class="c-blob"><span class="c-text"></span></div>
+  <img class="c-img" alt="" />
 </div>
+<span class="c-measure t-nav" aria-hidden="true"></span>
 
 <style is:global>
-  /* Reveal timing taken from the Framer appear effects */
-  :root {
-    --ease-a: cubic-bezier(0.02, 0.61, 0.5, 1);
-    --ease-b: cubic-bezier(0.13, 0.61, 0.5, 1);
-    --ease-line: cubic-bezier(1, 0.01, 0.28, 0.98);
+  .js [data-a='fade'] { opacity: 0.001; transform: translateY(var(--y, 24px)); }
+  .js [data-a='line'] { transform: scale(0); transform-origin: 0 0; }
+  .js [data-a].in {
+    opacity: 1; transform: none;
+    transition: opacity var(--dur, 0.8s) var(--ease, cubic-bezier(0.02, 0.61, 0.5, 1)) var(--delay, 0s),
+      transform var(--dur, 0.8s) var(--ease, cubic-bezier(0.02, 0.61, 0.5, 1)) var(--delay, 0s);
   }
-  .js [data-reveal] {
-    opacity: 0.001; transform: translateY(var(--ry, 24px));
-    transition: opacity 0.8s var(--ease-a) var(--rd, 0s), transform 0.8s var(--ease-a) var(--rd, 0s);
-  }
-  .js [data-reveal][data-ease='b'] { transition-timing-function: var(--ease-b); }
-  .js [data-reveal].in { opacity: 1; transform: none; }
+  .js [data-a='line'].in { transition: transform var(--dur, 1.2s) var(--ease, cubic-bezier(1, 0.01, 0.28, 0.98)) var(--delay, 0s); }
 
-  .split-word { display: inline-block; white-space: nowrap; }
-  .split-char { display: inline-block; }
-  .js [data-split] .split-char {
-    opacity: 0.001; transform: translateY(var(--ry, 24px));
-    transition: opacity 0.8s var(--ease-a), transform 0.8s var(--ease-a);
-    transition-delay: calc(var(--rd, 0s) + var(--i) * 0.02s);
+  [data-split] { font-kerning: none; font-variant-ligatures: none; } /* Framer wraps each letter in its own span, which turns kerning off */
+  .split-line { display: block; }
+  .js [data-split] .split-line { opacity: 0.001; transform: translateY(var(--y, 24px)); }
+  .js [data-split].in .split-line {
+    opacity: 1; transform: none;
+    transition: opacity var(--dur, 1s) var(--ease, cubic-bezier(0, 0.61, 0.4, 1.02)) var(--d),
+      transform var(--dur, 1s) var(--ease, cubic-bezier(0, 0.61, 0.4, 1.02)) var(--d);
   }
-  .js [data-split].in .split-char { opacity: 1; transform: none; }
 
-  [data-line] { position: relative; }
-  [data-line]::before {
-    content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--line);
-    transform-origin: 0 0; transition: transform 1.2s var(--ease-line) 0.2s;
-  }
-  .js [data-line]::before { transform: scaleX(0); }
-  .js [data-line].in::before { transform: none; }
+  /* Tickers */
+  [data-ticker] { overflow: hidden; touch-action: pan-y; }
+  [data-ticker][data-overflow='visible'] { overflow: visible; }
+  [data-ticker] > .t-track { display: flex; width: max-content; align-items: center; list-style: none; will-change: transform; user-select: none; -webkit-user-select: none; }
+  [data-ticker] img, [data-ticker] a { -webkit-user-drag: none; user-select: none; }
+  [data-ticker].dragging a { pointer-events: none; }
 
-  .u { position: relative; display: inline-block; }
+  /* Underline that slides in on hover (Framer custom code: .animated-underline) */
+  .u { position: relative; text-decoration: none; display: inline-block; }
   .u::after {
-    content: ''; position: absolute; left: 0; bottom: 0; width: 100%; height: 1px; background: currentColor;
-    transform: scaleX(0); transform-origin: bottom left; transition: transform 0.25s ease-out;
+    content: ''; position: absolute; width: 100%; transform: scaleX(0); height: 1px; bottom: 0; left: 0;
+    background-color: currentColor; transform-origin: bottom left; transition: transform 0.25s ease-out;
   }
-  .u:hover::after, .u:focus-visible::after { transform: scaleX(1); }
+  .u:hover::after { transform: scaleX(1); }
 
-  /* Custom cursor (mouse/trackpad only) */
-  .cursor { display: none; }
-  .has-cursor, .has-cursor * { cursor: none !important; }
-  .has-cursor .cursor {
-    display: block; position: fixed; left: 0; top: 0; z-index: 100; pointer-events: none;
-    opacity: 0; transition: opacity 0.3s;
-  }
+  /* Cursor */
+  .cursor, .c-measure { display: none; }
+  .c-measure { position: absolute; left: -9999px; top: 0; white-space: pre; padding: 0 24px; }
+  html.has-cursor, html.has-cursor * { cursor: none !important; }
+  .has-cursor .c-measure { display: block; visibility: hidden; }
+  .has-cursor .cursor { display: block; position: fixed; left: 0; top: 0; z-index: 30; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
   .has-cursor .cursor.on { opacity: 1; }
-  .cursor-dot {
-    position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%;
-    background: #fff; mix-blend-mode: difference; transition: transform 0.25s var(--ease-a), opacity 0.2s;
+  .c-blob {
+    position: absolute; left: 0; top: 0; transform: translate(-50%, -50%);
+    width: 14px; height: 14px; border-radius: 100px; background: #fff; border: 1px solid #fff;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+    transition: width 0.4s var(--spring), height 0.4s var(--spring), border-radius 0.4s var(--spring), background-color 0.3s, border-color 0.3s;
+    --spring: cubic-bezier(0.3, 1.25, 0.5, 1);
   }
-  .cursor { mix-blend-mode: difference; }
-  .cursor.mode-drag, .cursor.mode-img { mix-blend-mode: normal; }
-  .cursor-pill {
-    position: absolute; left: 0; top: 0; transform: translate(-50%, -50%) scale(0.6); opacity: 0;
-    background: #0a0a0a; color: #f5f5f5; border-radius: 99px; padding: 8px 24px;
-    font-size: 16px; line-height: 22.4px; font-weight: 500; letter-spacing: -0.03em; white-space: nowrap;
-    transition: transform 0.3s var(--ease-a), opacity 0.2s;
+  .c-text {
+    font-size: 16px; line-height: 1.4; font-weight: 500; letter-spacing: -0.03em; font-feature-settings: var(--fx);
+    color: var(--fg); white-space: pre; opacity: 0; transition: opacity 0.2s;
   }
-  .cursor-img {
-    position: absolute; left: 24px; top: 24px; width: 350px; height: 197px; object-fit: cover; border-radius: 4px;
-    opacity: 0; transform: scale(0.9); transform-origin: 0 0; transition: transform 0.3s var(--ease-a), opacity 0.2s;
-    max-width: none;
-  }
-  .cursor.mode-drag .cursor-dot, .cursor.mode-img .cursor-dot { opacity: 0; transform: scale(0.4); }
-  .cursor.mode-drag .cursor-pill { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  .cursor.mode-img .cursor-img { opacity: 1; transform: none; }
-
-  /* Draggable carousel */
-  [data-slider] { overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-  [data-slider] .slider-track { display: flex; width: max-content; will-change: transform; }
-  [data-slider] img, [data-slider] a { -webkit-user-drag: none; user-select: none; }
-  [data-slider].dragging a { pointer-events: none; }
+  .cursor[data-v='ball'] { mix-blend-mode: difference; }
+  .cursor:not([data-v='ball']) .c-blob { background: var(--bg); border-color: var(--fg); border-radius: 37px; }
+  .cursor:not([data-v='ball']) .c-text { opacity: 1; transition-delay: 0.1s; }
+  .cursor[data-v='img'] .c-blob { opacity: 0; }
+  .c-img { position: absolute; left: 0; top: 0; width: 350px; height: 197px; object-fit: cover; border-radius: 4px; max-width: none; opacity: 0;
+    transform: translate(24px, 24px) scale(0.9); transform-origin: 0 0; transition: opacity 0.25s, transform 0.4s cubic-bezier(0.3, 1.25, 0.5, 1); }
+  .cursor[data-v='img'] .c-img { opacity: 1; transform: translate(24px, 24px); }
 
   @media (prefers-reduced-motion: reduce) {
-    .js [data-reveal], .js [data-split] .split-char { opacity: 1 !important; transform: none !important; transition: none !important; }
-    .js [data-line]::before { transform: none !important; }
+    .js [data-a], .js [data-split] .split-line { opacity: 1 !important; transform: none !important; transition: none !important; }
   }
 </style>
 
@@ -98,97 +85,178 @@
   const root = document.documentElement;
   root.classList.add('js');
 
-  // ---- Letter split ----
-  document.querySelectorAll<HTMLElement>('[data-split]').forEach((el) => {
-    const words = (el.textContent || '').trim().split(/\s+/);
-    let i = 0;
-    el.setAttribute('aria-label', el.textContent?.trim() || '');
-    el.innerHTML = words
-      .map((w) => `<span class="split-word" aria-hidden="true">${[...w].map((c) => `<span class="split-char" style="--i:${i++}">${c}</span>`).join('')}</span>`)
-      .join(' ');
+  const setVars = (el: HTMLElement) => {
+    const d = el.dataset;
+    if (d.y) el.style.setProperty('--y', d.y + 'px');
+    if (d.delay) el.style.setProperty('--delay', d.delay + 's');
+    if (d.dur) el.style.setProperty('--dur', d.dur + 's');
+    if (d.ease) el.style.setProperty('--ease', `cubic-bezier(${d.ease})`);
+  };
+
+  // ---- Headings revealed line by line (Framer text effect, tokenization: line) ----
+  const splitLines = (el: HTMLElement) => {
+    const parts = el.innerHTML.split(/<br[^>]*>/i);
+    el.innerHTML = parts.map((p) => p.trim().split(/\s+/).map((w) => `<span class="w" style="display:inline-block">${w}</span>`).join(' ')).join('<br>');
+    const lines: string[][] = [];
+    let top: number | null = null;
+    el.querySelectorAll<HTMLElement>('.w').forEach((w) => {
+      const t = w.offsetTop;
+      if (top === null || Math.abs(t - top) > 2) { lines.push([]); top = t; }
+      lines[lines.length - 1].push(w.innerHTML);
+    });
+    const start = parseFloat(el.dataset.start || '0'), stagger = parseFloat(el.dataset.stagger || '0.2');
+    el.setAttribute('aria-label', el.textContent || '');
+    el.innerHTML = lines.map((l, i) => `<span class="split-line" aria-hidden="true" style="--d:${(start + stagger * i).toFixed(2)}s">${l.join(' ')}</span>`).join('');
+  };
+  const splits = [...document.querySelectorAll<HTMLElement>('[data-split]')];
+  const runSplits = () => splits.forEach((el) => { if (!el.dataset.orig) el.dataset.orig = el.innerHTML; else el.innerHTML = el.dataset.orig; splitLines(el); });
+  splits.forEach(setVars);
+  runSplits();
+  document.fonts?.ready.then(runSplits); // re-measure once Geist has loaded
+  let rw = innerWidth;
+  addEventListener('resize', () => { if (innerWidth !== rw) { rw = innerWidth; runSplits(); } });
+  document.querySelectorAll<HTMLElement>('[data-a]').forEach(setVars);
+
+  // ---- Tickers (Framer Ticker: velocity, hover factor, draggable) ----
+  // Track holds [clone set][original set][clone sets…]; position stays within one set width.
+  document.querySelectorAll<HTMLElement>('[data-ticker]').forEach((tk) => {
+    const track = tk.querySelector<HTMLElement>('.t-track');
+    if (!track) return;
+    const items = [...track.children] as HTMLElement[];
+    const gap = () => parseFloat(getComputedStyle(track).columnGap) || 0;
+    const setWidth = () => items.reduce((s, n) => s + n.getBoundingClientRect().width, 0) + gap() * items.length;
+    const clone = (where: 'before' | 'after') => {
+      const frag = document.createDocumentFragment();
+      items.forEach((n) => { const c = n.cloneNode(true) as HTMLElement; c.setAttribute('aria-hidden', 'true'); c.querySelectorAll('a').forEach((a) => a.setAttribute('tabindex', '-1')); if (c.tagName === 'A') c.setAttribute('tabindex', '-1'); frag.appendChild(c); });
+      where === 'before' ? track.prepend(frag) : track.append(frag);
+    };
+    clone('before');
+    let W = setWidth();
+    const fill = () => { while (track.scrollWidth < W * 2 + Math.max(innerWidth, tk.clientWidth) + 10) clone('after'); };
+    fill();
+    const speed = parseFloat(tk.dataset.speed || '0');
+    const hoverPct = parseFloat(tk.dataset.hover ?? '100') / 100;
+    let x = -W, hover = false, down = false, last = 0, lx = 0, vel = 0, moved = 0, lastMove = 0;
+    const wrap = () => { while (x <= -2 * W) x += W; while (x > -W) x -= W; };
+    const frame = (t: number) => {
+      const dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t;
+      if (!down) {
+        x -= speed * (hover ? hoverPct : 1) * dt;
+        if (Math.abs(vel) > 0.05) { x += vel * dt * 60; vel *= Math.pow(0.95, dt * 60); } else vel = 0;
+      }
+      wrap(); track.style.transform = `translate3d(${x}px,0,0)`;
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+    addEventListener('resize', () => { const f = (x + W) / W; W = setWidth(); fill(); x = -W + f * W; });
+    tk.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hover = true; });
+    tk.addEventListener('pointerleave', () => (hover = false));
+    tk.addEventListener('pointerdown', (e) => { if (e.button) return; down = true; moved = 0; lx = e.clientX; vel = 0; lastMove = performance.now(); });
+    addEventListener('pointermove', (e) => {
+      if (!down) return;
+      const now = performance.now(), dx = e.clientX - lx; lx = e.clientX; moved += Math.abs(dx); x += dx;
+      vel = dx / Math.max(1, (now - lastMove) / 16.7); lastMove = now;
+      if (moved > 5) tk.classList.add('dragging');
+    });
+    const up = () => { if (!down) return; down = false; if (performance.now() - lastMove > 80) vel = 0; setTimeout(() => tk.classList.remove('dragging'), 0); };
+    addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    tk.addEventListener('click', (e) => { if (moved > 5) { e.preventDefault(); e.stopPropagation(); } }, true);
+    tk.addEventListener('dragstart', (e) => e.preventDefault());
   });
 
-  // ---- Per-element timing from data attributes ----
-  document.querySelectorAll<HTMLElement>('[data-reveal],[data-split]').forEach((el) => {
-    if (el.dataset.y) el.style.setProperty('--ry', el.dataset.y + 'px');
-    if (el.dataset.delay) el.style.setProperty('--rd', el.dataset.delay + 's');
-  });
+  // ---- Reveals ----
+  const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+    if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+  }), { threshold: 0 });
+  type Pending = { el: HTMLElement; ref: HTMLElement; off: number };
+  let pending: Pending[] = [];
+  const checkTargets = () => {
+    if (!pending.length) return;
+    pending = pending.filter((p) => {
+      if (p.ref.getBoundingClientRect().top - 1 - p.off <= 0) { p.el.classList.add('in'); return false; }
+      return true;
+    });
+  };
+  const go = () => {
+    document.querySelectorAll<HTMLElement>('[data-a],[data-split]').forEach((el) => {
+      if (reduce || el.hasAttribute('data-onload')) return el.classList.add('in');
+      const ref = el.dataset.trigger ? document.querySelector<HTMLElement>(el.dataset.trigger) : null;
+      if (ref) pending.push({ el, ref, off: parseFloat(el.dataset.offset || '0') });
+      else io.observe(el);
+    });
+    checkTargets();
+  };
+  addEventListener('scroll', checkTargets, { passive: true });
+  addEventListener('resize', checkTargets);
+  requestAnimationFrame(() => requestAnimationFrame(go));
 
-  // ---- Reveal on scroll ----
-  const io = new IntersectionObserver(
-    (entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }),
-    { rootMargin: '0px 0px -6% 0px' }
-  );
-  document.querySelectorAll('[data-reveal],[data-split],[data-line]').forEach((el) => (reduce ? el.classList.add('in') : io.observe(el)));
-
-  // ---- Custom cursor ----
-  const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  // ---- Cursor (mouse/trackpad only) ----
   const cursor = document.querySelector<HTMLElement>('.cursor');
-  if (fine && cursor) {
+  if (cursor && matchMedia('(hover: hover) and (pointer: fine)').matches) {
     root.classList.add('has-cursor');
-    const img = cursor.querySelector<HTMLImageElement>('.cursor-img')!;
-    let x = 0, y = 0, raf = 0;
-    const place = () => { cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`; raf = 0; };
+    const blob = cursor.querySelector<HTMLElement>('.c-blob')!;
+    const text = cursor.querySelector<HTMLElement>('.c-text')!;
+    const img = cursor.querySelector<HTMLImageElement>('.c-img')!;
+    const meas = document.querySelector<HTMLElement>('.c-measure')!;
+    const labels: Record<string, string> = { drag: 'Drag', email: 'hello@miguelspinola.com', copied: 'Copied to clipboard!' };
+    let x = -100, y = -100, raf = 0, copied = 0, current = '';
+    const place = () => { cursor.style.transform = `translate(${x}px, ${y}px)`; raf = 0; };
+    const setV = (v: string) => {
+      if (current === v) return;
+      current = v; cursor.dataset.v = v;
+      if (labels[v]) {
+        text.textContent = labels[v]; meas.textContent = labels[v];
+        blob.style.width = Math.ceil(meas.getBoundingClientRect().width + 2) + 'px';
+        blob.style.height = '40.4px'; // 8 + 22.4 + 8 + 2px border
+      } else { blob.style.width = ''; blob.style.height = ''; }
+    };
+    setV('ball');
     addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'mouse') return;
       x = e.clientX; y = e.clientY; cursor.classList.add('on');
       if (!raf) raf = requestAnimationFrame(place);
-      const t = (e.target as Element).closest?.('[data-cursor],[data-cursor-img]') as HTMLElement | null;
-      const src = t?.dataset.cursorImg;
-      cursor.classList.toggle('mode-drag', t?.dataset.cursor === 'drag');
-      cursor.classList.toggle('mode-img', !!src);
-      if (src && img.getAttribute('src') !== src) img.src = src;
+      const t = (e.target as Element).closest?.('[data-cursor]') as HTMLElement | null;
+      let v = t?.dataset.cursor || 'ball';
+      if (v === 'img') { const src = t!.dataset.cursorImg!; if (img.getAttribute('src') !== src) img.src = src; }
+      if (v === 'email' && copied) v = 'copied';
+      setV(v);
     }, { passive: true });
-    document.addEventListener('pointerleave', () => cursor.classList.remove('on'));
-    addEventListener('blur', () => cursor.classList.remove('on'));
+    document.addEventListener('mouseleave', () => cursor.classList.remove('on'));
+    document.addEventListener('mouseenter', () => cursor.classList.add('on'));
+    // Email cursor: a click copies the address and shows "Copied to clipboard!" for 3 seconds
+    addEventListener('click', (e) => {
+      const t = (e.target as Element).closest?.('[data-cursor="email"]');
+      if (!t) return;
+      e.preventDefault();
+      navigator.clipboard?.writeText('hello@miguelspinola.com').catch(() => {});
+      clearTimeout(copied);
+      copied = window.setTimeout(() => { copied = 0; if (current === 'copied') setV('email'); }, 3000);
+      setV('copied');
+    });
   }
 
-  // ---- Draggable endless carousel ----
-  document.querySelectorAll<HTMLElement>('[data-slider]').forEach((slider) => {
-    const track = slider.querySelector<HTMLElement>('.slider-track');
-    if (!track) return;
-    const setW = () => track.scrollWidth / 3; // track holds three copies of the cards
-    let pos = -setW(), vel = 0, down = false, lastX = 0, lastT = 0, moved = 0, raf = 0;
-    const wrap = () => { const w = setW(); if (pos > 0) pos -= w; if (pos < -2 * w) pos += w; };
-    const render = () => { wrap(); track.style.transform = `translate3d(${pos}px,0,0)`; };
-    const glide = () => {
-      if (down || Math.abs(vel) < 0.05) { raf = 0; return; }
-      pos += vel; vel *= 0.94; render(); raf = requestAnimationFrame(glide);
-    };
-    render();
-    addEventListener('resize', render);
-    slider.addEventListener('pointerdown', (e) => {
-      down = true; moved = 0; lastX = e.clientX; lastT = performance.now(); vel = 0;
-      cancelAnimationFrame(raf); raf = 0;
-    });
-    addEventListener('pointermove', (e) => {
-      if (!down) return;
-      const dx = e.clientX - lastX, now = performance.now();
-      moved += Math.abs(dx);
-      if (moved > 6) { slider.classList.add('dragging'); if (e.pointerType !== 'mouse') e.preventDefault?.(); }
-      pos += dx; vel = dx / Math.max(1, now - lastT) * 16; lastX = e.clientX; lastT = now; render();
-    }, { passive: false });
-    const up = () => {
-      if (!down) return; down = false;
-      setTimeout(() => slider.classList.remove('dragging'), 0);
-      if (!raf) raf = requestAnimationFrame(glide);
-    };
-    addEventListener('pointerup', up);
-    addEventListener('pointercancel', up);
-    // Stop the click that ends a drag from opening the project
-    slider.addEventListener('click', (e) => { if (moved > 6) { e.preventDefault(); e.stopPropagation(); } }, true);
-  });
+  // ---- Nav slides up while scrolling down, returns when scrolling up (Framer scrollDirection, 4px threshold) ----
+  const nav = document.querySelector<HTMLElement>('.nav');
+  if (nav) {
+    let lastY = scrollY, dir = '', anchor = scrollY;
+    addEventListener('scroll', () => {
+      const y = scrollY, max = document.documentElement.scrollHeight - innerHeight;
+      if (y < 0 || y > max || document.body.classList.contains('menu-open')) return;
+      const u = y < lastY ? 'up' : 'down';
+      lastY = y;
+      if (u !== dir) { dir = u; anchor = y; return; }
+      if (Math.abs(y - anchor) < 4) return;
+      nav.classList.toggle('nav-hidden', u === 'down');
+    }, { passive: true });
+  }
 
-  // ---- Case pages: crossfade the sticky side text between sections (desktop only) ----
+  // ---- Case pages: crossfade the sticky side text between sections (desktop) ----
   const secs = document.querySelectorAll<HTMLElement>('.case .sec');
   if (secs.length) {
     const mq = matchMedia('(min-width: 1440px)');
     const setActive = (el: Element) => secs.forEach((s) => s.classList.toggle('active', s === el));
     setActive(secs[0]);
-    const sio = new IntersectionObserver(
-      (entries) => entries.forEach((e) => { if (e.isIntersecting && mq.matches) setActive(e.target); }),
-      { rootMargin: '-40% 0px -55% 0px' }
-    );
+    const sio = new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting && mq.matches) setActive(e.target); }), { rootMargin: '-40% 0px -55% 0px' });
     secs.forEach((s) => sio.observe(s));
   }
 </script>
