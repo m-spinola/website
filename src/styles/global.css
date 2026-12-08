@@ -118,7 +118,7 @@ main.bare:has(> .contact:last-child) { margin-bottom: 0; } /* homepage: contact 
 .theme-toggle rect, .theme-toggle circle { fill: none; stroke: currentColor; transition: stroke 220ms ease; }
 .theme-toggle circle { transition: transform 220ms ease, stroke 220ms ease; }
 [data-theme='dark'] .tt-s circle { transform: translateX(13px); }
-[data-theme='dark'] .tt-l circle { transform: translateX(25px); }
+[data-theme='dark'] .tt-l circle { transform: translateX(20px); }
 .menu-btn, .menu { display: none; }
 
 @media (max-width: 809.98px) {
@@ -131,20 +131,30 @@ main.bare:has(> .contact:last-child) { margin-bottom: 0; } /* homepage: contact 
   .menu-btn i::before { content: ''; position: absolute; left: 0; right: 0; top: -1px; height: 2px; background: currentColor; }
   .menu-btn i:first-child { top: 8px; }
   .menu-btn i:last-child { top: 15px; }
-  .menu-open .menu-btn i:first-child { top: 12px; transform: rotate(45deg); }
-  .menu-open .menu-btn i:last-child { top: 12px; transform: rotate(-45deg); }
+  .menu-open:not(.menu-closing) .menu-btn i:first-child { top: 12px; transform: rotate(45deg); }
+  .menu-open:not(.menu-closing) .menu-btn i:last-child { top: 12px; transform: rotate(-45deg); }
   .menu {
     display: block; position: fixed; inset: 72px 0 0; z-index: 9; background: var(--bg); padding: 24px var(--pad) 0;
     visibility: hidden; pointer-events: none;
   }
   .menu-open .menu { visibility: visible; pointer-events: auto; }
-  /* Framer menu: links rise in (.2/.2/.4s), divider grows from the centre, email row last (.6s) */
+  /* Opening (Framer timings): links rise in (.2/.2/.4s), divider draws left to right, email row last (.6s) */
   .menu-open .menu-links a, .menu-open .menu-foot { animation: menu-rise 0.6s cubic-bezier(0.05, 0.56, 0.5, 1) 0.2s both; }
   .menu-open .menu-links a:nth-child(3) { animation-delay: 0.4s; }
   .menu-open .menu-foot { animation-delay: 0.6s; }
-  .menu-open .menu-line { animation: menu-line 1.2s cubic-bezier(1, 0.01, 0.28, 0.98) 0.1s both; }
+  .menu-open .menu-line { transform-origin: left center; animation: menu-line 1.2s cubic-bezier(1, 0.01, 0.28, 0.98) 0.1s both; }
+  /* Closing: the reverse, quicker: email row and links drop away, divider retracts, then the panel fades */
+  .menu-closing .menu-links a, .menu-closing .menu-foot { animation: menu-drop 0.3s cubic-bezier(0.4, 0, 0.7, 0.2) both; }
+  .menu-closing .menu-foot { animation-delay: 0s; }
+  .menu-closing .menu-links a:nth-child(3) { animation-delay: 0.05s; }
+  .menu-closing .menu-links a:nth-child(-n+2) { animation-delay: 0.1s; }
+  .menu-closing .menu-line { transform-origin: right center; animation: menu-line-out 0.4s cubic-bezier(0.6, 0, 0.4, 1) both; }
+  .menu-closing .menu { animation: menu-fade 0.25s ease-in 0.3s both; }
   @keyframes menu-rise { from { opacity: 0.001; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-  @keyframes menu-line { from { transform: scale(0); } to { transform: none; } }
+  @keyframes menu-drop { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(12px); } }
+  @keyframes menu-line { from { transform: scaleX(0); } to { transform: none; } }
+  @keyframes menu-line-out { from { transform: none; } to { transform: scaleX(0); } }
+  @keyframes menu-fade { from { opacity: 1; } to { opacity: 0; } }
   .menu-open { overflow: hidden; }
   .menu-links { display: flex; flex-direction: column; gap: 10px; }
   .menu-links a { font-size: 48px; line-height: 1; letter-spacing: -0.03em; width: fit-content; }

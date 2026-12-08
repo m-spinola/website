@@ -90,7 +90,7 @@ const UMAMI_WEBSITE_ID = ''; // Umami Cloud website ID
       <div class="menu-foot">
         <a href={`mailto:${site.email}`}>{site.email}</a>
         <button class="theme-toggle tt-l" type="button" role="switch" aria-label="Toggle dark mode">
-          <svg width="53" height="28" viewBox="0 0 53 28" aria-hidden="true"><rect x="0.75" y="0.75" width="51.5" height="26.5" rx="13.25" stroke-width="1.5" /><circle cx="14" cy="14" r="13.25" stroke-width="1.5" /></svg>
+          <svg width="42" height="22" viewBox="0 0 42 22" aria-hidden="true"><rect x="0.625" y="0.625" width="40.75" height="20.75" rx="10.375" stroke-width="1.25" /><circle cx="11" cy="11" r="10.375" stroke-width="1.25" /></svg>
         </button>
       </div>
     </div>
@@ -115,6 +115,7 @@ const UMAMI_WEBSITE_ID = ''; // Umami Cloud website ID
       let ac: AbortController | null = null;
       const seen = new WeakSet<Element>();
       const initPage = (signal: AbortSignal) => {
+        const on = (t: EventTarget, ev: string, fn: any) => t.addEventListener(ev, fn, { signal });
         // Live Lisbon clock in the footer
         const clocks = document.querySelectorAll('.clock');
         const tick = () => clocks.forEach((c) => (c.textContent = clockFmt.format(new Date())));
@@ -157,13 +158,26 @@ const UMAMI_WEBSITE_ID = ''; // Umami Cloud website ID
 
         // Phone menu
         const menuBtn = document.querySelector('.menu-btn');
-        menuBtn?.addEventListener('click', () => {
-          const open = document.body.classList.toggle('menu-open');
-          menuBtn.setAttribute('aria-expanded', String(open));
-          menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+        const body = document.body;
+        let closeTimer = 0;
+        const setOpen = (open: boolean) => {
+          menuBtn!.setAttribute('aria-expanded', String(open));
+          menuBtn!.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
           document.querySelector('.menu')?.setAttribute('aria-hidden', String(!open));
-          if (open) { document.querySelector('.nav')?.classList.remove('nav-hidden'); document.documentElement.classList.add('tt-on'); }
-        });
+          clearTimeout(closeTimer);
+          if (open) {
+            body.classList.remove('menu-closing');
+            body.classList.add('menu-open');
+            document.querySelector('.nav')?.classList.remove('nav-hidden');
+            document.documentElement.classList.add('tt-on');
+          } else {
+            // play the closing animation, then hide the menu
+            body.classList.add('menu-closing');
+            closeTimer = window.setTimeout(() => body.classList.remove('menu-open', 'menu-closing'), 550);
+          }
+        };
+        menuBtn?.addEventListener('click', () => setOpen(!body.classList.contains('menu-open') || body.classList.contains('menu-closing')));
+        on(document, 'keydown', (e: KeyboardEvent) => { if (e.key === 'Escape' && body.classList.contains('menu-open')) setOpen(false); });
       };
       const run = () => {
         const m = document.querySelector('main');
