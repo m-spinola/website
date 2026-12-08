@@ -169,19 +169,14 @@ main.bare:has(> .contact:last-child) { margin-bottom: 0; } /* homepage: contact 
 }
 
 /* ---------- Page transitions (Framer: new page wipes in from the top) ----------
-   enter: mask wipe, angle 90, width 0%, tween .6s, delay .1s, ease [.12,.76,.51,1.04]
-   exit:  old page stays put (Framer default exit: no change, .2s) */
-@view-transition { navigation: auto; }
-@property --wipe-offset { syntax: '<number>'; initial-value: 0; inherits: false; }
-@keyframes vt-wipe-enter { 0% { --wipe-offset: 0; } 100% { --wipe-offset: 1; } }
+   Played by Astro's client-side router (see Base.astro), so it runs on every page change. */
+@keyframes vt-wipe {
+  from { -webkit-mask-image: linear-gradient(#000, #000); mask-image: linear-gradient(#000, #000); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: top; mask-position: top; -webkit-mask-size: 100% 0%; mask-size: 100% 0%; }
+  to { -webkit-mask-image: linear-gradient(#000, #000); mask-image: linear-gradient(#000, #000); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: top; mask-position: top; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+}
 @keyframes vt-hold { from { opacity: 1; } to { opacity: 1; } }
 ::view-transition-old(*), ::view-transition-new(*) { mix-blend-mode: normal; backface-visibility: hidden; }
-::view-transition-old(root) { animation: vt-hold 0.2s cubic-bezier(0.27, 0, 0.51, 1) both; }
-::view-transition-new(root) {
-  animation: vt-wipe-enter 0.6s cubic-bezier(0.12, 0.76, 0.51, 1.04) 0.1s both;
-  -webkit-mask-image: linear-gradient(180deg, black calc(100% * var(--wipe-offset)), transparent calc(100% * var(--wipe-offset)));
-  mask-image: linear-gradient(180deg, black calc(100% * var(--wipe-offset)), transparent calc(100% * var(--wipe-offset)));
-}
+::view-transition-group(root) { animation-duration: 0.7s; }
 @media (prefers-reduced-motion) {
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }

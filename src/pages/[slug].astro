@@ -147,16 +147,20 @@ const EASE = '0.13, 0.61, 0.5, 1';
 </style>
 
 <script>
-  // Tablet: Framer rounds these blocks up to whole pixels
-  const snap = () => document.querySelectorAll<HTMLElement>('.text-row, .info-m').forEach((el) => {
-    el.style.height = '';
-    if (innerWidth >= 810 && innerWidth < 1440) el.style.height = Math.ceil(el.getBoundingClientRect().height - 0.01) + 'px';
-  });
-  snap(); document.fonts?.ready.then(snap); addEventListener('resize', snap);
+  // Runs on every case page, including client-side page changes
+  let ac: AbortController | null = null;
+  const seen = new WeakSet<Element>();
+  const init = (signal: AbortSignal) => {
+    // Tablet: Framer rounds these blocks up to whole pixels
+    const snap = () => document.querySelectorAll<HTMLElement>('.text-row, .info-m').forEach((el) => {
+      el.style.height = '';
+      if (innerWidth >= 810 && innerWidth < 1440) el.style.height = Math.ceil(el.getBoundingClientRect().height - 0.01) + 'px';
+    });
+    snap(); document.fonts?.ready.then(() => !signal.aborted && snap()); addEventListener('resize', snap, { signal });
 
-  // Desktop panel: show the variant whose switch row has been reached (Framer scroll targets)
-  const panel = document.querySelector<HTMLElement>('[data-panel]');
-  if (panel) {
+    // Desktop panel: show the variant whose switch row has been reached (Framer scroll targets)
+    const panel = document.querySelector<HTMLElement>('[data-panel]');
+    if (!panel) return;
     const pts: { el: HTMLElement; off: number; v: string }[] = [];
     document.querySelectorAll<HTMLElement>('[data-switch]').forEach((el) =>
       el.dataset.switch!.split(' ').forEach((s) => { const [off, v] = s.split(':'); pts.push({ el, off: +off, v }); }));
@@ -173,8 +177,17 @@ const EASE = '0.13, 0.61, 0.5, 1';
       show(v);
     };
     show('info');
-    addEventListener('scroll', update, { passive: true });
-    addEventListener('resize', update);
+    addEventListener('scroll', update, { passive: true, signal });
+    addEventListener('resize', update, { signal });
     update();
-  }
+  };
+  const run = () => {
+    const m = document.querySelector('main');
+    if (!m || !document.querySelector('.case') || seen.has(m)) return;
+    seen.add(m);
+    ac?.abort(); ac = new AbortController();
+    init(ac.signal);
+  };
+  document.addEventListener('astro:page-load', run);
+  run();
 </script>

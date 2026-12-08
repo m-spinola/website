@@ -2,16 +2,25 @@
 import '../styles/global.css';
 import { site } from '../data/site.js';
 import Motion from '../components/Motion.astro';
+import { ClientRouter } from 'astro:transitions';
+
+// Page transition, as on the Framer site: the new page wipes in from the top
+// (mask wipe, .6s, delay .1s, ease [.12,.76,.51,1.04]); the old page stays put underneath.
+const wipe = {
+  old: { name: 'vt-hold', duration: '0.2s', easing: 'cubic-bezier(0.27, 0, 0.51, 1)', fillMode: 'both' },
+  new: { name: 'vt-wipe', duration: '0.6s', easing: 'cubic-bezier(0.12, 0.76, 0.51, 1.04)', delay: '0.1s', fillMode: 'both' },
+};
+const pageTransition = { forwards: wipe, backwards: wipe };
 
 const { title, description, ogImage = site.ogImage, footerEmail = true, footerCopy = true, bare = false, footerClass = '', gap } = Astro.props;
-const canonical = new URL(Astro.url.pathname, site.url).href;
+const canonical = new URL(Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '/'), site.url).href;
 
 // Analytics. Fill these in after creating the sites; empty values render nothing.
 const CF_BEACON_TOKEN = ''; // Cloudflare Web Analytics token
 const UMAMI_WEBSITE_ID = ''; // Umami Cloud website ID
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" transition:animate={pageTransition}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -27,6 +36,7 @@ const UMAMI_WEBSITE_ID = ''; // Umami Cloud website ID
     <link rel="icon" href="/favicon-dark.png" media="(prefers-color-scheme: light)" />
     <link rel="icon" href="/favicon-light.png" media="(prefers-color-scheme: dark)" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <ClientRouter />
     <script is:inline>
       // Follow the device setting unless the visitor has used the toggle
       (function () {
@@ -34,6 +44,15 @@ const UMAMI_WEBSITE_ID = ''; // Umami Cloud website ID
         try { t = localStorage.getItem('theme'); } catch (e) {}
         document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
       })();
+      // Client-side page changes replace <html>'s attributes: carry the theme and state classes over
+      if (!window.__swapHook) {
+        window.__swapHook = true;
+        document.addEventListener('astro:before-swap', function (e) {
+          var cur = document.documentElement, next = e.newDocument.documentElement;
+          next.dataset.theme = cur.dataset.theme;
+          ['js', 'has-cursor', 'tt-on'].forEach(function (c) { if (cur.classList.contains(c)) next.classList.add(c); });
+        });
+      }
     </script>
     {CF_BEACON_TOKEN && (
       <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: CF_BEACON_TOKEN })}></script>
@@ -91,54 +110,69 @@ const UMAMI_WEBSITE_ID = ''; // Umami Cloud website ID
     </footer>
 
     <script>
-      // Live Lisbon clock in the footer
-      const clocks = document.querySelectorAll('.clock');
-      const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
-      const tick = () => clocks.forEach((c) => (c.textContent = fmt.format(new Date())));
-      tick();
-      setInterval(tick, 1000);
+      // Runs on every page, including client-side page changes
+      const clockFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+      let ac: AbortController | null = null;
+      const seen = new WeakSet<Element>();
+      const initPage = (signal: AbortSignal) => {
+        // Live Lisbon clock in the footer
+        const clocks = document.querySelectorAll('.clock');
+        const tick = () => clocks.forEach((c) => (c.textContent = clockFmt.format(new Date())));
+        tick();
+        const iv = setInterval(tick, 1000);
+        signal.addEventListener('abort', () => clearInterval(iv));
 
-      // Theme toggle
-      const toggles = document.querySelectorAll('.theme-toggle');
-      const sync = () => toggles.forEach((b) => {
-        const dark = document.documentElement.dataset.theme === 'dark';
-        b.setAttribute('aria-checked', String(dark));
-        b.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
-      });
-      sync();
-      toggles.forEach((b) => b.addEventListener('click', () => {
-        const root = document.documentElement;
-        const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
-        root.dataset.theme = next;
-        try { localStorage.setItem('theme', next); } catch (e) {}
+        // Theme toggle
+        const toggles = document.querySelectorAll('.theme-toggle');
+        const sync = () => toggles.forEach((b) => {
+          const dark = document.documentElement.dataset.theme === 'dark';
+          b.setAttribute('aria-checked', String(dark));
+          b.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+        });
         sync();
-      }));
+        toggles.forEach((b) => b.addEventListener('click', () => {
+          const root = document.documentElement;
+          const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+          root.dataset.theme = next;
+          try { localStorage.setItem('theme', next); } catch (e) {}
+          sync();
+        }));
 
-      // Back to top: smooth scroll to the top of the page (Framer link with smooth scroll)
-      document.querySelectorAll('[data-top]').forEach((a) => a.addEventListener('click', (e) => {
-        e.preventDefault();
-        window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-      }));
+        // Back to top: smooth scroll to the top of the page (Framer link with smooth scroll)
+        document.querySelectorAll('[data-top]').forEach((a) => a.addEventListener('click', (e) => {
+          e.preventDefault();
+          window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        }));
 
-      // Footer email: a click copies the address (Framer "Email" component)
-      document.querySelectorAll<HTMLElement>('[data-copy]').forEach((el) => el.addEventListener('click', (e) => {
-        if (!navigator.clipboard) return;
-        e.preventDefault();
-        navigator.clipboard.writeText(el.dataset.copy!).catch(() => {});
-        el.textContent = 'Copied to Clipboard!';
-        clearTimeout((el as any)._t);
-        (el as any)._t = setTimeout(() => (el.textContent = el.dataset.copy!), 2000);
-      }));
+        // Footer email: a click copies the address (Framer "Email" component)
+        document.querySelectorAll<HTMLElement>('[data-copy]').forEach((el) => el.addEventListener('click', (e) => {
+          if (!navigator.clipboard) return;
+          e.preventDefault();
+          navigator.clipboard.writeText(el.dataset.copy!).catch(() => {});
+          el.textContent = 'Copied to Clipboard!';
+          clearTimeout((el as any)._t);
+          (el as any)._t = setTimeout(() => (el.textContent = el.dataset.copy!), 2000);
+        }));
 
-      // Phone menu
-      const menuBtn = document.querySelector('.menu-btn');
-      menuBtn?.addEventListener('click', () => {
-        const open = document.body.classList.toggle('menu-open');
-        menuBtn.setAttribute('aria-expanded', String(open));
-        menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-        document.querySelector('.menu')?.setAttribute('aria-hidden', String(!open));
-        if (open) { document.querySelector('.nav')?.classList.remove('nav-hidden'); document.documentElement.classList.add('tt-on'); }
-      });
+        // Phone menu
+        const menuBtn = document.querySelector('.menu-btn');
+        menuBtn?.addEventListener('click', () => {
+          const open = document.body.classList.toggle('menu-open');
+          menuBtn.setAttribute('aria-expanded', String(open));
+          menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+          document.querySelector('.menu')?.setAttribute('aria-hidden', String(!open));
+          if (open) { document.querySelector('.nav')?.classList.remove('nav-hidden'); document.documentElement.classList.add('tt-on'); }
+        });
+      };
+      const run = () => {
+        const m = document.querySelector('main');
+        if (!m || seen.has(m)) return;
+        seen.add(m);
+        ac?.abort(); ac = new AbortController();
+        initPage(ac.signal);
+      };
+      document.addEventListener('astro:page-load', run);
+      run();
     </script>
     <Motion />
   </body>

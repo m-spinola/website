@@ -9,11 +9,11 @@
 //   [data-ticker]   endless strip: data-speed (px/s), data-hover (% speed while hovered), draggable
 //   cursor          one shape that morphs: Ball → Drag → Email → Copied (spring, bounce .2, .4s)
 ---
-<div class="cursor" aria-hidden="true">
+<div class="cursor" aria-hidden="true" transition:persist="cursor">
   <div class="c-blob"><span class="c-text"></span></div>
 </div>
-<div class="cursor-img" aria-hidden="true"><img class="c-img" alt="" /></div>
-<span class="c-measure t-nav" aria-hidden="true"></span>
+<div class="cursor-img" aria-hidden="true" transition:persist="cursor-img"><img class="c-img" alt="" /></div>
+<span class="c-measure t-nav" aria-hidden="true" transition:persist="cursor-measure"></span>
 
 <style is:global>
   .js [data-a='fade'] { opacity: 0.001; transform: translateY(var(--y, 24px)); }
@@ -84,6 +84,8 @@
 </style>
 
 <script>
+  // Runs on every page, including pages reached through the client-side router (see Base.astro).
+  // Each page gets a fresh AbortController so window listeners and loops from the previous page stop.
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const root = document.documentElement;
   root.classList.add('js');
@@ -111,165 +113,179 @@
     el.setAttribute('aria-label', el.textContent || '');
     el.innerHTML = lines.map((l, i) => `<span class="split-line" aria-hidden="true" style="--d:${(start + stagger * i).toFixed(2)}s">${l.join(' ')}</span>`).join('');
   };
-  const splits = [...document.querySelectorAll<HTMLElement>('[data-split]')];
-  const runSplits = () => splits.forEach((el) => { if (!el.dataset.orig) el.dataset.orig = el.innerHTML; else el.innerHTML = el.dataset.orig; splitLines(el); el.classList.add('split'); });
-  splits.forEach(setVars);
-  // Split once, after Geist has loaded (line breaks depend on it), then play the reveal
-  const fontsReady = Promise.race([document.fonts?.ready ?? Promise.resolve(), new Promise((r) => setTimeout(r, 1500))]);
-  const splitsReady = fontsReady.then(() => { runSplits(); return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); });
-  let rw = innerWidth;
-  addEventListener('resize', () => { if (innerWidth !== rw && splits.every((e) => e.classList.contains('split'))) { rw = innerWidth; runSplits(); } });
-  document.querySelectorAll<HTMLElement>('[data-a]').forEach(setVars);
 
-  // ---- Tickers (Framer Ticker: velocity, hover factor, draggable) ----
-  // Track holds [clone set][original set][clone sets…]; position stays within one set width.
-  document.querySelectorAll<HTMLElement>('[data-ticker]').forEach((tk) => {
-    const track = tk.querySelector<HTMLElement>('.t-track');
-    if (!track) return;
-    const items = [...track.children] as HTMLElement[];
-    const gap = () => parseFloat(getComputedStyle(track).columnGap) || 0;
-    const setWidth = () => items.reduce((s, n) => s + n.getBoundingClientRect().width, 0) + gap() * items.length;
-    const clone = (where: 'before' | 'after') => {
-      const frag = document.createDocumentFragment();
-      items.forEach((n) => { const c = n.cloneNode(true) as HTMLElement; c.setAttribute('aria-hidden', 'true'); c.querySelectorAll('a').forEach((a) => a.setAttribute('tabindex', '-1')); if (c.tagName === 'A') c.setAttribute('tabindex', '-1'); frag.appendChild(c); });
-      where === 'before' ? track.prepend(frag) : track.append(frag);
-    };
-    clone('before');
-    let W = setWidth();
-    const fill = () => { while (track.scrollWidth < W * 2 + Math.max(innerWidth, tk.clientWidth) + 10) clone('after'); };
-    fill();
-    const speed = parseFloat(tk.dataset.speed || '0');
-    const hoverPct = parseFloat(tk.dataset.hover ?? '100') / 100;
-    let x = -W, hover = false, down = false, last = 0, lx = 0, vel = 0, moved = 0, lastMove = 0;
-    const wrap = () => { while (x <= -2 * W) x += W; while (x > -W) x -= W; };
-    const frame = (t: number) => {
-      const dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t;
-      if (!down) {
-        x -= speed * (hover ? hoverPct : 1) * dt;
-        if (Math.abs(vel) > 0.05) { x += vel * dt * 60; vel *= Math.pow(0.95, dt * 60); } else vel = 0;
-      }
-      wrap(); track.style.transform = `translate3d(${x}px,0,0)`;
+  // cursor position survives page changes (the cursor element is persisted)
+  let cx = -100, cy = -100;
+
+  const init = (signal: AbortSignal) => {
+    const on = (t: EventTarget, ev: string, fn: any, opt: AddEventListenerOptions = {}) => t.addEventListener(ev, fn, { ...opt, signal });
+
+    const splits = [...document.querySelectorAll<HTMLElement>('[data-split]')];
+    const runSplits = () => splits.forEach((el) => { if (!el.dataset.orig) el.dataset.orig = el.innerHTML; else el.innerHTML = el.dataset.orig; splitLines(el); el.classList.add('split'); });
+    splits.forEach(setVars);
+    // Split once Geist has loaded (line breaks depend on it), then play the reveal
+    const fontsReady = Promise.race([document.fonts?.ready ?? Promise.resolve(), new Promise((r) => setTimeout(r, 1500))]);
+    const splitsReady = fontsReady.then(() => { if (signal.aborted) return; runSplits(); return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); });
+    let rw = innerWidth;
+    on(window, 'resize', () => { if (innerWidth !== rw && splits.every((e) => e.classList.contains('split'))) { rw = innerWidth; runSplits(); } });
+    document.querySelectorAll<HTMLElement>('[data-a]').forEach(setVars);
+
+    // ---- Tickers (Framer Ticker: velocity, hover factor, draggable) ----
+    // Track holds [clone set][original set][clone sets…]; position stays within one set width.
+    document.querySelectorAll<HTMLElement>('[data-ticker]').forEach((tk) => {
+      const track = tk.querySelector<HTMLElement>('.t-track');
+      if (!track || tk.dataset.ready) return;
+      tk.dataset.ready = '1';
+      const items = [...track.children] as HTMLElement[];
+      const gap = () => parseFloat(getComputedStyle(track).columnGap) || 0;
+      const setWidth = () => items.reduce((s, n) => s + n.getBoundingClientRect().width, 0) + gap() * items.length;
+      const clone = (where: 'before' | 'after') => {
+        const frag = document.createDocumentFragment();
+        items.forEach((n) => { const c = n.cloneNode(true) as HTMLElement; c.setAttribute('aria-hidden', 'true'); c.querySelectorAll('a').forEach((a) => a.setAttribute('tabindex', '-1')); if (c.tagName === 'A') c.setAttribute('tabindex', '-1'); frag.appendChild(c); });
+        where === 'before' ? track.prepend(frag) : track.append(frag);
+      };
+      clone('before');
+      let W = setWidth();
+      const fill = () => { while (track.scrollWidth < W * 2 + Math.max(innerWidth, tk.clientWidth) + 10) clone('after'); };
+      fill();
+      const speed = parseFloat(tk.dataset.speed || '0');
+      const hoverPct = parseFloat(tk.dataset.hover ?? '100') / 100;
+      let x = -W, hover = false, down = false, last = 0, lx = 0, vel = 0, moved = 0, lastMove = 0;
+      const wrap = () => { while (x <= -2 * W) x += W; while (x > -W) x -= W; };
+      const frame = (t: number) => {
+        if (signal.aborted) return;
+        const dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t;
+        if (!down) {
+          x -= speed * (hover ? hoverPct : 1) * dt;
+          if (Math.abs(vel) > 0.05) { x += vel * dt * 60; vel *= Math.pow(0.95, dt * 60); } else vel = 0;
+        }
+        wrap(); track.style.transform = `translate3d(${x}px,0,0)`;
+        requestAnimationFrame(frame);
+      };
       requestAnimationFrame(frame);
-    };
-    requestAnimationFrame(frame);
-    addEventListener('resize', () => { const f = (x + W) / W; W = setWidth(); fill(); x = -W + f * W; });
-    tk.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hover = true; });
-    tk.addEventListener('pointerleave', () => (hover = false));
-    tk.addEventListener('pointerdown', (e) => { if (e.button) return; down = true; moved = 0; lx = e.clientX; vel = 0; lastMove = performance.now(); });
-    addEventListener('pointermove', (e) => {
-      if (!down) return;
-      const now = performance.now(), dx = e.clientX - lx; lx = e.clientX; moved += Math.abs(dx); x += dx;
-      vel = dx / Math.max(1, (now - lastMove) / 16.7); lastMove = now;
-      if (moved > 5) tk.classList.add('dragging');
+      on(window, 'resize', () => { const f = (x + W) / W; W = setWidth(); fill(); x = -W + f * W; });
+      tk.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hover = true; });
+      tk.addEventListener('pointerleave', () => (hover = false));
+      tk.addEventListener('pointerdown', (e) => { if (e.button) return; down = true; moved = 0; lx = e.clientX; vel = 0; lastMove = performance.now(); });
+      on(window, 'pointermove', (e: PointerEvent) => {
+        if (!down) return;
+        const now = performance.now(), dx = e.clientX - lx; lx = e.clientX; moved += Math.abs(dx); x += dx;
+        vel = dx / Math.max(1, (now - lastMove) / 16.7); lastMove = now;
+        if (moved > 5) tk.classList.add('dragging');
+      });
+      const up = () => { if (!down) return; down = false; if (performance.now() - lastMove > 80) vel = 0; setTimeout(() => tk.classList.remove('dragging'), 0); };
+      on(window, 'pointerup', up); on(window, 'pointercancel', up);
+      tk.addEventListener('click', (e) => { if (moved > 5) { e.preventDefault(); e.stopPropagation(); } }, true);
+      tk.addEventListener('dragstart', (e) => e.preventDefault());
     });
-    const up = () => { if (!down) return; down = false; if (performance.now() - lastMove > 80) vel = 0; setTimeout(() => tk.classList.remove('dragging'), 0); };
-    addEventListener('pointerup', up); addEventListener('pointercancel', up);
-    tk.addEventListener('click', (e) => { if (moved > 5) { e.preventDefault(); e.stopPropagation(); } }, true);
-    tk.addEventListener('dragstart', (e) => e.preventDefault());
-  });
 
-  // ---- Reveals ----
-  const io = new IntersectionObserver((entries) => entries.forEach((e) => {
-    if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-  }), { threshold: 0 });
-  type Pending = { el: HTMLElement; ref: HTMLElement; off: number };
-  let pending: Pending[] = [];
-  const checkTargets = () => {
-    if (!pending.length) return;
-    pending = pending.filter((p) => {
-      if (p.ref.getBoundingClientRect().top - 1 - p.off <= 0) { p.el.classList.add('in'); return false; }
-      return true;
-    });
-  };
-  const reveal = (el: HTMLElement) => {
-    if (reduce || el.hasAttribute('data-onload')) return el.classList.add('in');
-    const ref = el.dataset.trigger ? document.querySelector<HTMLElement>(el.dataset.trigger) : null;
-    if (ref) { pending.push({ el, ref, off: parseFloat(el.dataset.offset || '0') }); checkTargets(); }
-    else io.observe(el);
-  };
-  splitsReady.then(() => splits.forEach(reveal));
-  const go = () => {
-    document.querySelectorAll<HTMLElement>('[data-a]').forEach((el) => {
+    // ---- Reveals ----
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+    }), { threshold: 0 });
+    signal.addEventListener('abort', () => io.disconnect());
+    type Pending = { el: HTMLElement; ref: HTMLElement; off: number };
+    let pending: Pending[] = [];
+    const checkTargets = () => {
+      if (!pending.length) return;
+      pending = pending.filter((p) => {
+        if (p.ref.getBoundingClientRect().top - 1 - p.off <= 0) { p.el.classList.add('in'); return false; }
+        return true;
+      });
+    };
+    const reveal = (el: HTMLElement) => {
       if (reduce || el.hasAttribute('data-onload')) return el.classList.add('in');
       const ref = el.dataset.trigger ? document.querySelector<HTMLElement>(el.dataset.trigger) : null;
       if (ref) pending.push({ el, ref, off: parseFloat(el.dataset.offset || '0') });
       else io.observe(el);
-    });
-    checkTargets();
-  };
-  addEventListener('scroll', checkTargets, { passive: true });
-  addEventListener('resize', checkTargets);
-  requestAnimationFrame(() => requestAnimationFrame(go));
-
-  // ---- Cursor (mouse/trackpad only) ----
-  const cursor = document.querySelector<HTMLElement>('.cursor');
-  if (cursor && matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    root.classList.add('has-cursor');
-    const blob = cursor.querySelector<HTMLElement>('.c-blob')!;
-    const text = cursor.querySelector<HTMLElement>('.c-text')!;
-    const imgWrap = document.querySelector<HTMLElement>('.cursor-img')!;
-    const img = imgWrap.querySelector<HTMLImageElement>('.c-img')!;
-    const meas = document.querySelector<HTMLElement>('.c-measure')!;
-    const labels: Record<string, string> = { drag: 'Drag', email: 'hello@miguelspinola.com', copied: 'Copied to clipboard!' };
-    let x = -100, y = -100, raf = 0, copied = 0, current = '';
-    const place = () => { cursor.style.transform = imgWrap.style.transform = `translate(${x}px, ${y}px)`; raf = 0; };
-    const setV = (v: string) => {
-      if (current === v) return;
-      current = v; cursor.dataset.v = v;
-      if (labels[v]) {
-        text.textContent = labels[v]; meas.textContent = labels[v];
-        blob.style.width = Math.ceil(meas.getBoundingClientRect().width + 2) + 'px';
-        blob.style.height = '40.4px'; // 8 + 22.4 + 8 + 2px border
-      } else { blob.style.width = ''; blob.style.height = ''; }
     };
-    setV('ball');
-    addEventListener('pointermove', (e) => {
-      if (e.pointerType !== 'mouse') return;
-      x = e.clientX; y = e.clientY; cursor.classList.add('on');
-      if (!raf) raf = requestAnimationFrame(place);
-      const t = (e.target as Element).closest?.('[data-cursor]') as HTMLElement | null;
-      let v = t?.dataset.cursor || 'ball';
-      if (v === 'img') { const src = t!.dataset.cursorImg!; if (img.getAttribute('src') !== src) img.src = src; v = 'ball'; }
-      imgWrap.classList.toggle('show', t?.dataset.cursor === 'img');
-      if (v === 'email' && copied) v = 'copied';
-      setV(v);
-    }, { passive: true });
-    document.addEventListener('mouseleave', () => { cursor.classList.remove('on'); imgWrap.classList.remove('show'); });
-    document.addEventListener('mouseenter', () => cursor.classList.add('on'));
-    // Email cursor: a click copies the address and shows "Copied to clipboard!" for 3 seconds
-    addEventListener('click', (e) => {
-      const t = (e.target as Element).closest?.('[data-cursor="email"]');
-      if (!t) return;
-      e.preventDefault();
-      navigator.clipboard?.writeText('hello@miguelspinola.com').catch(() => {});
-      clearTimeout(copied);
-      copied = window.setTimeout(() => { copied = 0; if (current === 'copied') setV('email'); }, 3000);
-      setV('copied');
-    });
-  }
+    splitsReady.then(() => { if (!signal.aborted) { splits.forEach(reveal); checkTargets(); } });
+    on(window, 'scroll', checkTargets, { passive: true });
+    on(window, 'resize', checkTargets);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (signal.aborted) return;
+      document.querySelectorAll<HTMLElement>('[data-a]').forEach(reveal);
+      checkTargets();
+    }));
 
-  // ---- Nav slides up while scrolling down, returns when scrolling up (Framer scrollDirection, 4px threshold) ----
-  const nav = document.querySelector<HTMLElement>('.nav');
-  if (nav) {
-    let lastY = scrollY, dir = '', anchor = scrollY;
-    addEventListener('scroll', () => {
-      const y = scrollY, max = document.documentElement.scrollHeight - innerHeight;
-      if (y < 0 || y > max || document.body.classList.contains('menu-open')) return;
-      const u = y < lastY ? 'up' : 'down';
-      lastY = y;
-      if (u !== dir) { dir = u; anchor = y; return; }
-      if (Math.abs(y - anchor) < 4) return;
-      nav.classList.toggle('nav-hidden', u === 'down');
-    }, { passive: true });
-  }
+    // ---- Cursor (mouse/trackpad only) ----
+    const cursor = document.querySelector<HTMLElement>('.cursor');
+    if (cursor && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      root.classList.add('has-cursor');
+      const blob = cursor.querySelector<HTMLElement>('.c-blob')!;
+      const text = cursor.querySelector<HTMLElement>('.c-text')!;
+      const imgWrap = document.querySelector<HTMLElement>('.cursor-img')!;
+      const img = imgWrap.querySelector<HTMLImageElement>('.c-img')!;
+      const meas = document.querySelector<HTMLElement>('.c-measure')!;
+      const labels: Record<string, string> = { drag: 'Drag', email: 'hello@miguelspinola.com', copied: 'Copied to clipboard!' };
+      let raf = 0, copied = 0, current = '';
+      const place = () => { cursor.style.transform = imgWrap.style.transform = `translate(${cx}px, ${cy}px)`; raf = 0; };
+      const setV = (v: string) => {
+        if (current === v) return;
+        current = v; cursor.dataset.v = v;
+        if (labels[v]) {
+          text.textContent = labels[v]; meas.textContent = labels[v];
+          blob.style.width = Math.ceil(meas.getBoundingClientRect().width + 2) + 'px';
+          blob.style.height = '40.4px'; // 8 + 22.4 + 8 + 2px border
+        } else { blob.style.width = ''; blob.style.height = ''; }
+      };
+      // after a page change, work out what is under the pointer now
+      const under = (target: Element | null) => {
+        const t = target?.closest?.('[data-cursor]') as HTMLElement | null;
+        let v = t?.dataset.cursor || 'ball';
+        if (v === 'img') { const src = t!.dataset.cursorImg!; if (img.getAttribute('src') !== src) img.src = src; v = 'ball'; }
+        imgWrap.classList.toggle('show', t?.dataset.cursor === 'img');
+        if (v === 'email' && copied) v = 'copied';
+        setV(v);
+      };
+      current = cursor.dataset.v || '';
+      under(document.elementFromPoint(cx, cy));
+      on(window, 'pointermove', (e: PointerEvent) => {
+        if (e.pointerType !== 'mouse') return;
+        cx = e.clientX; cy = e.clientY; cursor.classList.add('on');
+        if (!raf) raf = requestAnimationFrame(place);
+        under(e.target as Element);
+      }, { passive: true });
+      on(document, 'mouseleave', () => { cursor.classList.remove('on'); imgWrap.classList.remove('show'); });
+      on(document, 'mouseenter', () => cursor.classList.add('on'));
+      // Email cursor: a click copies the address and shows "Copied to clipboard!" for 3 seconds
+      on(window, 'click', (e: MouseEvent) => {
+        const t = (e.target as Element).closest?.('[data-cursor="email"]');
+        if (!t) return;
+        e.preventDefault();
+        navigator.clipboard?.writeText('hello@miguelspinola.com').catch(() => {});
+        clearTimeout(copied);
+        copied = window.setTimeout(() => { copied = 0; if (current === 'copied') setV('email'); }, 3000);
+        setV('copied');
+      });
+    }
 
-  // ---- Case pages: crossfade the sticky side text between sections (desktop) ----
-  const secs = document.querySelectorAll<HTMLElement>('.case .sec');
-  if (secs.length) {
-    const mq = matchMedia('(min-width: 1440px)');
-    const setActive = (el: Element) => secs.forEach((s) => s.classList.toggle('active', s === el));
-    setActive(secs[0]);
-    const sio = new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting && mq.matches) setActive(e.target); }), { rootMargin: '-40% 0px -55% 0px' });
-    secs.forEach((s) => sio.observe(s));
-  }
+    // ---- Nav slides up while scrolling down, returns when scrolling up (Framer scrollDirection, 4px threshold) ----
+    const nav = document.querySelector<HTMLElement>('.nav');
+    if (nav) {
+      let lastY = scrollY, dir = '', anchor = scrollY;
+      on(window, 'scroll', () => {
+        const y = scrollY, max = document.documentElement.scrollHeight - innerHeight;
+        if (y < 0 || y > max || document.body.classList.contains('menu-open')) return;
+        const u = y < lastY ? 'up' : 'down';
+        lastY = y;
+        if (u !== dir) { dir = u; anchor = y; return; }
+        if (Math.abs(y - anchor) < 4) return;
+        nav.classList.toggle('nav-hidden', u === 'down');
+      }, { passive: true });
+    }
+  };
+
+  // Run once per page (first load and every client-side navigation)
+  let ac: AbortController | null = null;
+  const seen = new WeakSet<Element>();
+  const run = () => {
+    const m = document.querySelector('main');
+    if (!m || seen.has(m)) return;
+    seen.add(m);
+    ac?.abort(); ac = new AbortController();
+    init(ac.signal);
+  };
+  document.addEventListener('astro:page-load', run);
+  run();
 </script>
