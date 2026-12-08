@@ -2,99 +2,116 @@
 import Base from '../layouts/Base.astro';
 import Asset from '../components/Asset.astro';
 import { career, services, skills, site } from '../data/site.js';
+// Pill text widths from the Framer site (desktop / tablet / phone) so the rows wrap the same way
+const skillW = {
+  'Adobe Creative Suite': [173, 154, 135], Figma: [51, 45, 39], 'System Architecture': [169, 149, 131],
+  'Creative Operations': [163, 145, 127], Automation: [95, 85, 75], 'AI Integration': [110, 98, 86], Framer: [58, 52, 45], Claude: [58, 51, 45],
+};
+const EASE_ROW = '0.11, 0.57, 0.5, 1';
 ---
 <Base
   title="About | Miguel Spinola"
   description="A designer built on traditional craft, now working at enterprise scale: the path from in-house and agency work to global brand systems and rollouts."
+  bare={true}
 >
-  <div class="about">
-    <div class="photo-wrap" data-reveal>
-      <Asset name="portrait-about" alt="Portrait of Miguel Spinola" class="photo" eager />
-    </div>
-
-    <section class="bio">
-      <h1 data-split data-y="12" data-delay="0.4">Rooted in craft. Engineered for scale.</h1>
-      <div class="bio-copy" data-reveal data-y="12" data-delay="0.4">
-        <p>My path runs from in-house, through agency years with luxury brands on retainer, to enterprise work today. The craft came first: identity, lettering, editorial, print, all of it hands-on from day one. Large-scale rollouts taught me what actually breaks, and it's rarely the creative. Everything since has been about building what the work depends on: the systems, the guardrails, and the teams left able to run them.</p>
-        <p>Today that means enterprise accounts and global brands, with everything that scale demands. The approach stays consistent: understand the brand, make the right decisions at the start, and build the structure everything runs on.</p>
+  <div class="content">
+    <section class="intro" id="intro">
+      <div class="photo" data-a="fade" data-trigger="#intro" data-offset="800" data-delay="0.4" data-dur="0.6" data-ease="0.12, 0.46, 0.5, 1">
+        <Asset name="portrait-about" alt="Portrait of Miguel Spinola" eager />
+      </div>
+      <div class="text">
+        <h1 class="t-about about-h" data-split data-onload data-y="12" data-start="0.2" data-stagger="0.2" data-dur="0.6">Rooted in craft. Engineered for scale.</h1>
+        <div class="bio t-body" data-a="fade" data-onload data-y="12" data-delay="0.4">
+          <p>My path runs from in-house, through agency years with luxury brands on retainer, to enterprise work today. The craft came first: identity, lettering, editorial, print, all of it hands-on from day one. Large-scale rollouts taught me what actually breaks, and it's rarely the creative. Everything since has been about building what the work depends on: the systems, the guardrails, and the teams left able to run them.</p>
+          <p>Today that means enterprise accounts and global brands, with everything that scale demands. The approach stays consistent: understand the brand, make the right decisions at the start, and build the structure everything runs on.</p>
+        </div>
       </div>
     </section>
 
-    <section class="row services-row" data-reveal>
-      <h2 class="label">Services</h2>
-      <div class="services">
-        {services.map((col) => <ul>{col.map((s) => <li>{s}</li>)}</ul>)}
+    <section class="block services" id="services">
+      <h2 class="label-r t-lead" data-a="fade" data-trigger="#services" data-offset="600" data-delay="0.6"><strong>Services</strong></h2>
+      <div class="svc">
+        {services.map((col, i) => (
+          <p class="t-body" data-a="fade" data-trigger="#services" data-offset="600" data-delay={i ? '0.8' : '0.6'}>{col.map((s, j) => <>{j > 0 && <br />}{s}</>)}</p>
+        ))}
       </div>
     </section>
 
-    <section class="row" data-reveal>
-      <h2 class="label">Career</h2>
-      <div>
-        <ul class="career">
-          {career.map(([role, years]) => <li><span>{role}</span><span>{years}</span></li>)}
-        </ul>
-        <a class="resume" href={site.resume} target="_blank" rel="noopener">Download resume →</a>
+    <section class="block" id="career">
+      <h2 class="label-r t-lead" data-a="fade" data-trigger="#career" data-offset="800" data-delay="0.8"><strong>Career</strong></h2>
+      <div class="career">
+        {career.map(([role, years], i) => (
+          <>
+            <div class="rule" data-a="line" data-trigger="#career" data-offset="800" data-delay={String(0.4 + 0.2 * i)}></div>
+            <div class="job t-body" data-a="fade" data-y="12" data-trigger="#career" data-offset="800" data-delay={String(+(0.6 + 0.2 * i).toFixed(1))} data-ease={EASE_ROW}><span>{role}</span><span>{years}</span></div>
+          </>
+        ))}
+        <div class="rule" data-a="line" data-trigger="#career" data-offset="800" data-delay={String(+(0.4 + 0.2 * career.length).toFixed(1))}></div>
+        <div class="resume t-body" data-a="fade" data-y="12" data-trigger="#career" data-offset="800" data-delay={String(+(0.6 + 0.2 * career.length).toFixed(1))} data-ease={EASE_ROW}>
+          <a class="u" href={site.resume} target="_blank" rel="noopener"><strong>Download resume →</strong></a>
+        </div>
       </div>
     </section>
 
-    <section class="row" data-reveal>
-      <h2 class="label">Skills &amp; Tools</h2>
-      <ul class="skills">{skills.map((s) => <li class="pill">{s}</li>)}</ul>
+    <section class="block" id="skills">
+      <h2 class="label-r t-lead" data-a="fade" data-trigger="#skills" data-offset="800" data-delay="0.2"><strong>Skills &amp; Tools</strong></h2>
+      <ul class="skills" data-a="fade" data-trigger="#skills" data-offset="800" data-delay="0.4">
+        {skills.map((s) => <li class="skill t-body"><span style={`--d:${skillW[s]?.[0] ?? 0}px;--t:${skillW[s]?.[1] ?? 0}px;--p:${skillW[s]?.[2] ?? 0}px`}>{s}</span></li>)}
+      </ul>
     </section>
   </div>
 </Base>
 
 <style>
-  /* Desktop + tablet share the 12-column grid: photo in 1–4, content from column 6 */
-  .about { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); padding: 24px 0 32px; align-items: start; }
-  .photo-wrap { grid-column: 1 / 5; grid-row: 1; }
-  :global(.photo) { width: 100%; aspect-ratio: 432 / 346; object-fit: cover; }
-  .bio { grid-column: 6 / 11; grid-row: 1; }
-  .row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
-  .row > .label { grid-column: 1 / 5; text-align: right; }
-  .row > :last-child { grid-column: 6 / 13; }
-  .bio h1 { font-size: var(--fs-about-h); line-height: 1; font-weight: 600; margin-bottom: 24px; }
-  .bio-copy { display: grid; gap: 21px; }
-  .services-row { margin-top: 54px; }
-  .row + .row { margin-top: 79px; }
-  .services { display: flex; gap: 24px; }
-  .career { border-top: 1px solid var(--line); }
-  .career li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-  .resume { display: inline-block; margin-top: 12px; font-weight: 600; }
-  .resume:hover { opacity: 0.6; }
-  .skills { display: flex; flex-wrap: wrap; gap: 12px; }
+  /* ---------- Desktop ---------- */
+  .content { display: flex; flex-direction: column; align-items: flex-end; gap: 56px; padding: 0 40px 32px; }
+  .intro, .block { width: 100%; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; }
+  .photo { grid-column: span 4; border-radius: 8px; overflow: hidden; align-self: stretch; }
+  .photo :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .text { grid-column: 6 / span 5; display: flex; flex-direction: column; gap: 24px; }
+  .about-h { font-weight: 600; }
+  .bio { display: flex; flex-direction: column; gap: 20px; }
 
-  /* Tablet */
+  .label-r { grid-column: span 4; text-align: right; }
+  .services { grid-template-rows: repeat(2, min-content); } /* Framer leaves an empty second row here */
+  .svc { grid-column: 6 / span 6; display: flex; gap: 24px; align-items: flex-start; }
+  .svc p:first-child { width: 180px; }
+  .svc p:last-child { width: 384px; }
+
+  .career { grid-column: 6 / span 7; display: flex; flex-direction: column; gap: 12px; }
+  .rule { height: 1px; width: 100%; background: var(--line); }
+  .job { display: flex; justify-content: space-between; align-items: center; white-space: pre; }
+  .resume { display: flex; }
+
+  .skills { grid-column: 6 / span 7; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .skill { padding: 12px 24px; border-radius: 200px; box-shadow: inset 0 0 0 1px var(--fg); }
+  .skill span { display: block; width: var(--d); white-space: pre; }
+
+  /* ---------- Tablet ---------- */
   @media (max-width: 1439.98px) {
-    .about { padding: 16px 0 27px; }
-    .photo-wrap { margin-top: 24px; }
-    :global(.photo) { aspect-ratio: 304 / 262; }
-    .bio { grid-column: 6 / 13; }
-    .bio h1 { margin-bottom: 36px; }
-    .services-row { margin-top: 67px; }
-    .row + .row { margin-top: 55px; }
-    .row:last-child { margin-top: 67px; }
-    .services { gap: 17px; }
-    .services ul:first-child { width: 224px; }
-    .resume { margin-top: 11px; }
-    .skills .pill { padding: 10px 24px; }
+    .content { padding: 0 32px 32px; }
+    .intro, .block { gap: 16px; }
+    .text { grid-column: 6 / span 7; }
+    .services { grid-template-rows: min-content; }
+    .svc { grid-column: 6 / span 7; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 16px; }
+    .svc p:first-child, .svc p:last-child { width: auto; }
+    .svc p:first-child { grid-column: span 3; }
+    .svc p:last-child { grid-column: span 4; }
+    .skills { gap: 8px; }
+    .skill span { width: var(--t); }
   }
 
-  /* Phone: single column, photo on top */
+  /* ---------- Phone ---------- */
   @media (max-width: 809.98px) {
-    .about { display: block; padding: 34px 0 23px; }
-    .photo-wrap { margin-top: 0; }
-    :global(.photo) { aspect-ratio: 358 / 205; }
-    .bio h1 { margin-bottom: 28px; }
-    .bio-copy { gap: 20px; }
-    .row { display: block; }
-    .row > .label { text-align: left; margin-bottom: 15px; }
-    .services-row { margin-top: 52px; }
-    .row + .row { margin-top: 39px; }
-    .row:last-child { margin-top: 51px; }
-    .services { display: block; }
-    .services ul + ul { margin-top: 24px; }
-    .services ul:first-child { width: auto; }
-    .skills .pill { padding: 10px 24px; }
+    .content { align-items: flex-start; gap: 40px; padding: 0 16px 32px; }
+    .intro { display: flex; flex-direction: column; gap: 24px; }
+    .photo { width: 100%; height: 205px; }
+    .text { gap: 16px; }
+    .block { display: flex; flex-direction: column; gap: 16px; }
+    .label-r { text-align: left; }
+    .svc { display: flex; flex-direction: column; gap: 24px; width: 100%; }
+    .career, .skills { width: 100%; }
+    .job { align-items: flex-start; }
+    .skill span { width: var(--p); }
   }
 </style>

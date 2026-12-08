@@ -3,7 +3,7 @@ import '../styles/global.css';
 import { site } from '../data/site.js';
 import Motion from '../components/Motion.astro';
 
-const { title, description, ogImage = site.ogImage, footerEmail = true, footerCopy = false, bare = false } = Astro.props;
+const { title, description, ogImage = site.ogImage, footerEmail = true, footerCopy = true, bare = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, site.url).href;
 
 // Analytics. Fill these in after creating the sites; empty values render nothing.
@@ -83,7 +83,7 @@ const UMAMI_WEBSITE_ID = ''; // Umami Cloud website ID
     <footer class="footer t-nav">
       <a class="u" href="#top">↑ Back to top</a>
       {footerCopy && <span class="footer-copy">© 2026 - Portugal, <time class="clock">--:--:--</time></span>}
-      {footerEmail && <a class="footer-email u" href={`mailto:${site.email}`}>{site.email}</a>}
+      {footerEmail && <a class="footer-email" href={`mailto:${site.email}`} data-copy={site.email}>{site.email}</a>}
       <span class="footer-social">
         <a class="u" href={site.instagram} target="_blank" rel="noopener">Instagram</a>
         <a class="u" href={site.linkedin} target="_blank" rel="noopener">LinkedIn</a>
@@ -112,6 +112,16 @@ const UMAMI_WEBSITE_ID = ''; // Umami Cloud website ID
         root.dataset.theme = next;
         try { localStorage.setItem('theme', next); } catch (e) {}
         sync();
+      }));
+
+      // Footer email: a click copies the address (Framer "Email" component)
+      document.querySelectorAll<HTMLElement>('[data-copy]').forEach((el) => el.addEventListener('click', (e) => {
+        if (!navigator.clipboard) return;
+        e.preventDefault();
+        navigator.clipboard.writeText(el.dataset.copy!).catch(() => {});
+        el.textContent = 'Copied to Clipboard!';
+        clearTimeout((el as any)._t);
+        (el as any)._t = setTimeout(() => (el.textContent = el.dataset.copy!), 2000);
       }));
 
       // Phone menu

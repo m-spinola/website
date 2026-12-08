@@ -1,60 +1,55 @@
 ---
 import Base from '../layouts/Base.astro';
 import { projects } from '../data/projects.js';
-import layouts from '../data/layouts.json';
-// Cursor preview: each project's first case image
-const preview = (p) => `/images/${layouts[p.layout][0][0].name}.webp`;
+// Framer appear timings: rows .2/.2/.4/.6/.8/1 ; dividers .2/.2/.4/.6/.8/1/1.2
+const rowDelay = [0.2, 0.2, 0.4, 0.6, 0.8, 1];
+const lineDelay = [0.2, 0.2, 0.4, 0.6, 0.8, 1, 1.2];
 ---
 <Base
   title="Work | Miguel Spinola"
   description="Selected brand rollouts and large-scale work for global companies, from first decision to final delivery across digital and print."
+  bare={true}
 >
-  <section class="work grid12">
-    <p class="intro" data-reveal data-delay="0.2">Where creative vision meets technical execution. A selection of large-scale rollouts and brand work for global companies, from first decision to final delivery.</p>
-    <ol class="list" data-line>
-      {projects.map((p) => (
-        <li data-reveal>
-          <a href={`/${p.slug}`} data-cursor-img={preview(p)}>
-            <h2 class="big">{p.title}</h2>
-            <span class="tags"><span class="pill">{p.year}</span><span class="pill">{p.client}</span></span>
+  <section class="work">
+    <p class="intro t-body" data-a="fade" data-onload data-delay="0.2">Where creative vision meets technical execution. A selection of large-scale rollouts and brand work for global companies, from first decision to final delivery.</p>
+    <div class="list">
+      {projects.map((p, i) => (
+        <>
+          <div class="rule" data-a="line" data-onload data-delay={String(lineDelay[i])}></div>
+          <a class="row" href={`/${p.slug}`} data-a="fade" data-onload data-delay={String(rowDelay[i])} data-cursor="img" data-cursor-img={`/cursor/${p.slug}.webp`}>
+            <h2 class="row-title">{p.title}</h2>
+            <span class="tags"><span class="tag t-body">{p.year}</span><span class="tag t-body">{p.client}</span></span>
           </a>
-        </li>
+        </>
       ))}
-    </ol>
+      <div class="rule" data-a="line" data-onload data-delay="1.2"></div>
+    </div>
   </section>
 </Base>
 
 <style>
-  /* Desktop: intro in columns 1–3 (sticky), list in columns 5–12 */
-  .work { padding: 24px 0 204px; align-items: start; }
-  .intro { grid-column: 1 / 4; position: sticky; top: 94px; }
-  .list { grid-column: 5 / 13; margin-top: 25px; }
-  .list li + li { position: relative; }
-  .list li + li::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--line); transform-origin: 0 0; transform: scaleX(0); transition: transform 1.2s var(--ease-line) 0.2s; }
-  .list li.in + li::before, .list li + li.in::before { transform: none; }
-  .list a { display: block; padding: 22px 0; }
-  .list li:first-child a { padding-top: 22px; }
-  .list h2 { font-size: var(--fs-work); }
-  .tags { display: flex; gap: 8px; margin-top: 12px; }
-  .tags .pill { padding: 12px 16px; }
+  /* Desktop: intro in columns 1–3, list in columns 5–12 */
+  .work { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; padding: 0 40px 192px; align-items: start; }
+  .intro { grid-column: 1 / span 3; }
+  .list { grid-column: 5 / span 8; display: flex; flex-direction: column; gap: 24px; }
+  .rule { height: 1px; width: 100%; background: var(--line); }
+  .row { display: flex; flex-direction: column; gap: 16px; }
+  .row-title { font-size: var(--fs-work); line-height: 1; letter-spacing: -0.03em; }
+  .tags { display: flex; gap: 8px; align-items: center; }
+  .tag { padding: 8px 16px; border-radius: 200px; box-shadow: inset 0 0 0 1px var(--fg); white-space: pre; }
 
-  /* Tablet: intro on top (half width), list full width */
+  /* Tablet */
   @media (max-width: 1439.98px) {
-    .work { display: block; padding: 40px 0 60px; }
-    .intro { position: static; width: 50%; }
-    .list { margin-top: 57px; }
-    .list a { padding: 23px 0; }
-    .tags { margin-top: 6px; }
-    .tags .pill { padding: 10px 16px; }
+    .work { gap: 32px 16px; padding: 0 32px; }
+    .intro { grid-column: span 6; }
+    .list { grid-column: 1 / -1; }
+    .row { gap: 8px; }
   }
 
   /* Phone */
   @media (max-width: 809.98px) {
-    .work { padding: 31px 0 40px; }
-    .intro { width: 100%; }
-    .list { margin-top: 50px; }
-    .list a { padding: 25px 0; }
-    .tags { margin-top: 15px; }
-    .tags .pill { padding: 8px 16px; }
+    .work { display: flex; flex-direction: column; gap: 24px; padding: 0 16px; }
+    .list { width: 100%; }
+    .row { gap: 16px; }
   }
 </style>

@@ -1,54 +1,49 @@
 ---
 import Base from '../layouts/Base.astro';
-import layout from '../data/craft-layout.json';
-// The wall has one layout per breakpoint, measured from the Framer site:
-//   desktop (≥1440): positions and widths as % of the wall, so it scales up on big screens
-//   tablet / phone: fixed pixel widths, centred at a % of the page, fixed vertical positions
-// Edit src/data/craft-layout.json to move or resize a mark.
-const names = layout.items.map((m) => m.name);
+import marks from '../data/craft-marks.json';
+// The wall is a centred, wrapping row of marks at fixed sizes (as on the Framer site).
+// w/h: desktop and tablet size, pw/ph: phone size. Edit src/data/craft-marks.json to change one.
 ---
 <Base
   title="Craft | Miguel Spinola"
   description="A decade of hand-drawn logos, lettering and marks: the craft the rest of the work is built from."
+  bare={true}
 >
   <section class="craft">
-    <p class="intro" data-reveal data-delay="0.2">The hand behind the systems. A decade of logos, lettering and marks, drawn for clients and for practice.</p>
-    <div class="wall wall-d" data-reveal data-y="12" data-delay="0.8" data-ease="b" style={`aspect-ratio:${layout.ratio}`}>
-      {layout.items.map((m) => (
-        <img class="mark" src={`/craft/${encodeURIComponent(m.name)}.svg`} alt={m.name} loading="lazy" style={`left:${m.l}%;top:${m.t}%;width:${m.w}%;`} />
-      ))}
+    <div class="head">
+      <p class="intro t-body" data-a="fade" data-onload data-delay="0.2">The hand behind the systems. A decade of logos, lettering and marks, drawn for clients and for practice.</p>
+      <div class="rule" data-a="line" data-delay="0.1"></div>
     </div>
-    <div class="wall wall-t" data-reveal data-y="12" data-delay="0.8" data-ease="b" style={`height:${layout.tablet.height}px`} aria-hidden="true">
-      {layout.tablet.items.map((m, i) => (
-        <img class="mark" src={`/craft/${encodeURIComponent(names[i])}.svg`} alt="" loading="lazy" style={`left:calc(${m.cx}% - ${m.w / 2}px);top:${m.t}px;width:${m.w}px;`} />
-      ))}
-    </div>
-    <div class="wall wall-p" data-reveal data-y="12" data-delay="0.8" data-ease="b" style={`height:${layout.phone.height}px`} aria-hidden="true">
-      {layout.phone.items.map((m, i) => (
-        <img class="mark" src={`/craft/${encodeURIComponent(names[i])}.svg`} alt="" loading="lazy" style={`left:calc(${m.cx}% - ${m.w / 2}px);top:${m.t}px;width:${m.w}px;`} />
+    <div class="wall" data-a="fade" data-onload data-y="12" data-delay="0.8" data-ease="0.13, 0.61, 0.5, 1">
+      {marks.map((m) => (
+        <span class="mark" role="img" aria-label={m.name}
+          style={`--m:url("/craft/${encodeURIComponent(m.name)}.svg");--w:${m.w}px;--h:${m.h}px;--pw:${m.pw}px;--ph:${m.ph}px`}></span>
       ))}
     </div>
   </section>
 </Base>
 
 <style>
-  .craft { padding: 24px 0 140px; }
-  .intro { width: calc((100% - 11 * var(--col-gap)) / 12 * 3 + 2 * var(--col-gap)); margin-bottom: 102px; }
-  .wall { position: relative; margin: 0 calc(var(--pad) * -1); }
-  .mark { position: absolute; height: auto; }
-  [data-theme='light'] .mark { filter: invert(1); }
-  .wall-t, .wall-p { display: none; }
+  .craft { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: repeat(2, min-content); gap: 120px 40px; padding: 0 40px 120px; }
+  .head { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px 10px; }
+  .intro { grid-column: span 3; }
+  .rule { grid-column: 1 / -1; height: 1px; background: var(--line); }
+  .wall { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 120px 160px; }
+  .mark {
+    flex: none; width: var(--w); height: var(--h); background: var(--fg);
+    -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat;
+  }
 
   @media (max-width: 1439.98px) {
-    .craft { padding: 40px 0 120px; }
-    .intro { width: 467px; margin-bottom: 133px; }
-    .wall-d { display: none; }
-    .wall-t { display: block; }
+    .craft { padding: 0 32px 120px; }
+    .intro { grid-column: span 6; }
+    .wall { padding: 0 32px 32px; }
   }
   @media (max-width: 809.98px) {
-    .craft { padding: 34px 0 80px; }
-    .intro { width: 100%; margin-bottom: 75px; }
-    .wall-t { display: none; }
-    .wall-p { display: block; }
+    .craft { display: flex; flex-direction: column; gap: 58px 40px; padding: 0 16px 120px; }
+    .head { display: flex; flex-direction: column; align-items: center; gap: 24px; width: 100%; }
+    .rule { width: 100%; }
+    .wall { flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; gap: 80px; padding: 0 16px; width: 100%; }
+    .mark { width: var(--pw); height: var(--ph); }
   }
 </style>
