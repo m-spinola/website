@@ -38,7 +38,7 @@ const alt = (name) => `${p.client}: ${name.replace(/^[a-z]+-/, '').replace(/-/g,
     {sections.map((s) => (
       <section class:list={['sec', `sec-${s.kind}`]}>
         <div class="side">
-          <div class="side-inner">
+          <div class="side-inner" data-reveal data-y="12" data-delay={s.first === 0 ? '0.6' : undefined} data-ease="b">
             {s.kind === 'intro' && (
               <>
                 <h1 class="label">{p.pageTitle ?? p.title}</h1>
@@ -52,7 +52,7 @@ const alt = (name) => `${p.client}: ${name.replace(/^[a-z]+-/, '').replace(/-/g,
             {s.kind === 'next' && <a class="next big" href={`/${next.slug}`}>Next project →</a>}
           </div>
         </div>
-        <div class="rows">
+        <div class="rows" data-reveal data-y="12" data-delay={s.first === 0 ? '0.6' : undefined} data-ease="b">
           {s.rows.map((row, ri) => (
             <div class="row">
               {row.map((c) => (
@@ -74,6 +74,11 @@ const alt = (name) => `${p.client}: ${name.replace(/^[a-z]+-/, '').replace(/-/g,
   .sec { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: start; }
   .side { grid-column: 1 / 5; align-self: stretch; }
   .side-inner { position: sticky; top: 110px; }
+  /* Desktop: only the section in view shows its text */
+  @media (min-width: 1440px) {
+    .case .sec .side-inner.in { transition: opacity 0.5s var(--ease-b), transform 0.8s var(--ease-b); }
+    .case .sec:not(.active) .side-inner.in { opacity: 0; }
+  }
   .rows { grid-column: 6 / 13; }
 
   h1 { margin-bottom: 15px; }

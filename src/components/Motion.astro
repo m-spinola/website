@@ -1,0 +1,194 @@
+---
+// Motion layer: matches the Framer site's interactions.
+//   [data-reveal]          fade + rise when scrolled into view (data-y, data-delay, data-ease="b")
+//   [data-split]           letter-by-letter reveal (data-y, data-delay)
+//   [data-line]            divider that grows from the left when scrolled into view
+//   .u                     underline that slides in on hover
+//   custom cursor          14px dot (difference blend); "Drag" pill over [data-cursor="drag"];
+//                          image preview over [data-cursor-img]
+//   [data-slider]          draggable, endlessly looping carousel
+---
+<div class="cursor" aria-hidden="true">
+  <span class="cursor-dot"></span>
+  <span class="cursor-pill">Drag</span>
+  <img class="cursor-img" alt="" />
+</div>
+
+<style is:global>
+  /* Reveal timing taken from the Framer appear effects */
+  :root {
+    --ease-a: cubic-bezier(0.02, 0.61, 0.5, 1);
+    --ease-b: cubic-bezier(0.13, 0.61, 0.5, 1);
+    --ease-line: cubic-bezier(1, 0.01, 0.28, 0.98);
+  }
+  .js [data-reveal] {
+    opacity: 0.001; transform: translateY(var(--ry, 24px));
+    transition: opacity 0.8s var(--ease-a) var(--rd, 0s), transform 0.8s var(--ease-a) var(--rd, 0s);
+  }
+  .js [data-reveal][data-ease='b'] { transition-timing-function: var(--ease-b); }
+  .js [data-reveal].in { opacity: 1; transform: none; }
+
+  .split-word { display: inline-block; white-space: nowrap; }
+  .split-char { display: inline-block; }
+  .js [data-split] .split-char {
+    opacity: 0.001; transform: translateY(var(--ry, 24px));
+    transition: opacity 0.8s var(--ease-a), transform 0.8s var(--ease-a);
+    transition-delay: calc(var(--rd, 0s) + var(--i) * 0.02s);
+  }
+  .js [data-split].in .split-char { opacity: 1; transform: none; }
+
+  [data-line] { position: relative; }
+  [data-line]::before {
+    content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--line);
+    transform-origin: 0 0; transition: transform 1.2s var(--ease-line) 0.2s;
+  }
+  .js [data-line]::before { transform: scaleX(0); }
+  .js [data-line].in::before { transform: none; }
+
+  .u { position: relative; display: inline-block; }
+  .u::after {
+    content: ''; position: absolute; left: 0; bottom: 0; width: 100%; height: 1px; background: currentColor;
+    transform: scaleX(0); transform-origin: bottom left; transition: transform 0.25s ease-out;
+  }
+  .u:hover::after, .u:focus-visible::after { transform: scaleX(1); }
+
+  /* Custom cursor (mouse/trackpad only) */
+  .cursor { display: none; }
+  .has-cursor, .has-cursor * { cursor: none !important; }
+  .has-cursor .cursor {
+    display: block; position: fixed; left: 0; top: 0; z-index: 100; pointer-events: none;
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .has-cursor .cursor.on { opacity: 1; }
+  .cursor-dot {
+    position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%;
+    background: #fff; mix-blend-mode: difference; transition: transform 0.25s var(--ease-a), opacity 0.2s;
+  }
+  .cursor { mix-blend-mode: difference; }
+  .cursor.mode-drag, .cursor.mode-img { mix-blend-mode: normal; }
+  .cursor-pill {
+    position: absolute; left: 0; top: 0; transform: translate(-50%, -50%) scale(0.6); opacity: 0;
+    background: #0a0a0a; color: #f5f5f5; border-radius: 99px; padding: 8px 24px;
+    font-size: 16px; line-height: 22.4px; font-weight: 500; letter-spacing: -0.03em; white-space: nowrap;
+    transition: transform 0.3s var(--ease-a), opacity 0.2s;
+  }
+  .cursor-img {
+    position: absolute; left: 24px; top: 24px; width: 350px; height: 197px; object-fit: cover; border-radius: 4px;
+    opacity: 0; transform: scale(0.9); transform-origin: 0 0; transition: transform 0.3s var(--ease-a), opacity 0.2s;
+    max-width: none;
+  }
+  .cursor.mode-drag .cursor-dot, .cursor.mode-img .cursor-dot { opacity: 0; transform: scale(0.4); }
+  .cursor.mode-drag .cursor-pill { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  .cursor.mode-img .cursor-img { opacity: 1; transform: none; }
+
+  /* Draggable carousel */
+  [data-slider] { overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  [data-slider] .slider-track { display: flex; width: max-content; will-change: transform; }
+  [data-slider] img, [data-slider] a { -webkit-user-drag: none; user-select: none; }
+  [data-slider].dragging a { pointer-events: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .js [data-reveal], .js [data-split] .split-char { opacity: 1 !important; transform: none !important; transition: none !important; }
+    .js [data-line]::before { transform: none !important; }
+  }
+</style>
+
+<script>
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const root = document.documentElement;
+  root.classList.add('js');
+
+  // ---- Letter split ----
+  document.querySelectorAll<HTMLElement>('[data-split]').forEach((el) => {
+    const words = (el.textContent || '').trim().split(/\s+/);
+    let i = 0;
+    el.setAttribute('aria-label', el.textContent?.trim() || '');
+    el.innerHTML = words
+      .map((w) => `<span class="split-word" aria-hidden="true">${[...w].map((c) => `<span class="split-char" style="--i:${i++}">${c}</span>`).join('')}</span>`)
+      .join(' ');
+  });
+
+  // ---- Per-element timing from data attributes ----
+  document.querySelectorAll<HTMLElement>('[data-reveal],[data-split]').forEach((el) => {
+    if (el.dataset.y) el.style.setProperty('--ry', el.dataset.y + 'px');
+    if (el.dataset.delay) el.style.setProperty('--rd', el.dataset.delay + 's');
+  });
+
+  // ---- Reveal on scroll ----
+  const io = new IntersectionObserver(
+    (entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }),
+    { rootMargin: '0px 0px -6% 0px' }
+  );
+  document.querySelectorAll('[data-reveal],[data-split],[data-line]').forEach((el) => (reduce ? el.classList.add('in') : io.observe(el)));
+
+  // ---- Custom cursor ----
+  const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const cursor = document.querySelector<HTMLElement>('.cursor');
+  if (fine && cursor) {
+    root.classList.add('has-cursor');
+    const img = cursor.querySelector<HTMLImageElement>('.cursor-img')!;
+    let x = 0, y = 0, raf = 0;
+    const place = () => { cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`; raf = 0; };
+    addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      x = e.clientX; y = e.clientY; cursor.classList.add('on');
+      if (!raf) raf = requestAnimationFrame(place);
+      const t = (e.target as Element).closest?.('[data-cursor],[data-cursor-img]') as HTMLElement | null;
+      const src = t?.dataset.cursorImg;
+      cursor.classList.toggle('mode-drag', t?.dataset.cursor === 'drag');
+      cursor.classList.toggle('mode-img', !!src);
+      if (src && img.getAttribute('src') !== src) img.src = src;
+    }, { passive: true });
+    document.addEventListener('pointerleave', () => cursor.classList.remove('on'));
+    addEventListener('blur', () => cursor.classList.remove('on'));
+  }
+
+  // ---- Draggable endless carousel ----
+  document.querySelectorAll<HTMLElement>('[data-slider]').forEach((slider) => {
+    const track = slider.querySelector<HTMLElement>('.slider-track');
+    if (!track) return;
+    const setW = () => track.scrollWidth / 3; // track holds three copies of the cards
+    let pos = -setW(), vel = 0, down = false, lastX = 0, lastT = 0, moved = 0, raf = 0;
+    const wrap = () => { const w = setW(); if (pos > 0) pos -= w; if (pos < -2 * w) pos += w; };
+    const render = () => { wrap(); track.style.transform = `translate3d(${pos}px,0,0)`; };
+    const glide = () => {
+      if (down || Math.abs(vel) < 0.05) { raf = 0; return; }
+      pos += vel; vel *= 0.94; render(); raf = requestAnimationFrame(glide);
+    };
+    render();
+    addEventListener('resize', render);
+    slider.addEventListener('pointerdown', (e) => {
+      down = true; moved = 0; lastX = e.clientX; lastT = performance.now(); vel = 0;
+      cancelAnimationFrame(raf); raf = 0;
+    });
+    addEventListener('pointermove', (e) => {
+      if (!down) return;
+      const dx = e.clientX - lastX, now = performance.now();
+      moved += Math.abs(dx);
+      if (moved > 6) { slider.classList.add('dragging'); if (e.pointerType !== 'mouse') e.preventDefault?.(); }
+      pos += dx; vel = dx / Math.max(1, now - lastT) * 16; lastX = e.clientX; lastT = now; render();
+    }, { passive: false });
+    const up = () => {
+      if (!down) return; down = false;
+      setTimeout(() => slider.classList.remove('dragging'), 0);
+      if (!raf) raf = requestAnimationFrame(glide);
+    };
+    addEventListener('pointerup', up);
+    addEventListener('pointercancel', up);
+    // Stop the click that ends a drag from opening the project
+    slider.addEventListener('click', (e) => { if (moved > 6) { e.preventDefault(); e.stopPropagation(); } }, true);
+  });
+
+  // ---- Case pages: crossfade the sticky side text between sections (desktop only) ----
+  const secs = document.querySelectorAll<HTMLElement>('.case .sec');
+  if (secs.length) {
+    const mq = matchMedia('(min-width: 1440px)');
+    const setActive = (el: Element) => secs.forEach((s) => s.classList.toggle('active', s === el));
+    setActive(secs[0]);
+    const sio = new IntersectionObserver(
+      (entries) => entries.forEach((e) => { if (e.isIntersecting && mq.matches) setActive(e.target); }),
+      { rootMargin: '-40% 0px -55% 0px' }
+    );
+    secs.forEach((s) => sio.observe(s));
+  }
+</script>

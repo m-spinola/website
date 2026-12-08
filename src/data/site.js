@@ -11,7 +11,7 @@ export const site = {
 // Client strip on the homepage. File names match the Figma layer names (public/logos/<name>.svg).
 // Order matches the Framer strip.
 export const logos = [
-  'S&P_Global', 'Robinhood', 'Grubhub', 'Intuit', 'Epic_Games', 'Colgate_Palmolive', 'Lyft', 'Meta', 'Nvidia', 'Reddit', 'Databricks', 'Fivetran', 'Snowflake', 'Salesforce', 'Crocs', 'CocaCola', 'Booking', 'Warner_Bros', 'Grammarly', 'The_Economist', 'Albertsons',
+  'SP_Global', 'Robinhood', 'Grubhub', 'Intuit', 'Epic_Games', 'Colgate_Palmolive', 'Lyft', 'Meta', 'Nvidia', 'Reddit', 'Databricks', 'Fivetran', 'Snowflake', 'Salesforce', 'Crocs', 'CocaCola', 'Booking', 'Warner_Bros', 'Grammarly', 'The_Economist', 'Albertsons',
 ];
 
 export const career = [

@@ -12,18 +12,18 @@ const names = layout.items.map((m) => m.name);
   description="A decade of hand-drawn logos, lettering and marks: the craft the rest of the work is built from."
 >
   <section class="craft">
-    <p class="intro reveal">The hand behind the systems. A decade of logos, lettering and marks, drawn for clients and for practice.</p>
-    <div class="wall wall-d" style={`aspect-ratio:${layout.ratio}`}>
+    <p class="intro" data-reveal data-delay="0.2">The hand behind the systems. A decade of logos, lettering and marks, drawn for clients and for practice.</p>
+    <div class="wall wall-d" data-reveal data-y="12" data-delay="0.8" data-ease="b" style={`aspect-ratio:${layout.ratio}`}>
       {layout.items.map((m) => (
         <img class="mark" src={`/craft/${encodeURIComponent(m.name)}.svg`} alt={m.name} loading="lazy" style={`left:${m.l}%;top:${m.t}%;width:${m.w}%;`} />
       ))}
     </div>
-    <div class="wall wall-t" style={`height:${layout.tablet.height}px`} aria-hidden="true">
+    <div class="wall wall-t" data-reveal data-y="12" data-delay="0.8" data-ease="b" style={`height:${layout.tablet.height}px`} aria-hidden="true">
       {layout.tablet.items.map((m, i) => (
         <img class="mark" src={`/craft/${encodeURIComponent(names[i])}.svg`} alt="" loading="lazy" style={`left:calc(${m.cx}% - ${m.w / 2}px);top:${m.t}px;width:${m.w}px;`} />
       ))}
     </div>
-    <div class="wall wall-p" style={`height:${layout.phone.height}px`} aria-hidden="true">
+    <div class="wall wall-p" data-reveal data-y="12" data-delay="0.8" data-ease="b" style={`height:${layout.phone.height}px`} aria-hidden="true">
       {layout.phone.items.map((m, i) => (
         <img class="mark" src={`/craft/${encodeURIComponent(names[i])}.svg`} alt="" loading="lazy" style={`left:calc(${m.cx}% - ${m.w / 2}px);top:${m.t}px;width:${m.w}px;`} />
       ))}

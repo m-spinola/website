@@ -8,36 +8,36 @@ import { career, services, skills, site } from '../data/site.js';
   description="A designer built on traditional craft, now working at enterprise scale: the path from in-house and agency work to global brand systems and rollouts."
 >
   <div class="about">
-    <div class="photo-wrap">
+    <div class="photo-wrap" data-reveal>
       <Asset name="portrait-about" alt="Portrait of Miguel Spinola" class="photo" eager />
     </div>
 
     <section class="bio">
-      <h1 class="reveal">Rooted in craft. Engineered for scale.</h1>
-      <div class="bio-copy reveal">
+      <h1 data-split data-y="12" data-delay="0.4">Rooted in craft. Engineered for scale.</h1>
+      <div class="bio-copy" data-reveal data-y="12" data-delay="0.4">
         <p>My path runs from in-house, through agency years with luxury brands on retainer, to enterprise work today. The craft came first: identity, lettering, editorial, print, all of it hands-on from day one. Large-scale rollouts taught me what actually breaks, and it's rarely the creative. Everything since has been about building what the work depends on: the systems, the guardrails, and the teams left able to run them.</p>
         <p>Today that means enterprise accounts and global brands, with everything that scale demands. The approach stays consistent: understand the brand, make the right decisions at the start, and build the structure everything runs on.</p>
       </div>
     </section>
 
-    <section class="row services-row">
+    <section class="row services-row" data-reveal>
       <h2 class="label">Services</h2>
       <div class="services">
         {services.map((col) => <ul>{col.map((s) => <li>{s}</li>)}</ul>)}
       </div>
     </section>
 
-    <section class="row">
+    <section class="row" data-reveal>
       <h2 class="label">Career</h2>
       <div>
         <ul class="career">
-          {career.map(([role, years]) => <li class="reveal"><span>{role}</span><span>{years}</span></li>)}
+          {career.map(([role, years]) => <li><span>{role}</span><span>{years}</span></li>)}
         </ul>
         <a class="resume" href={site.resume} target="_blank" rel="noopener">Download resume →</a>
       </div>
     </section>
 
-    <section class="row">
+    <section class="row" data-reveal>
       <h2 class="label">Skills &amp; Tools</h2>
       <ul class="skills">{skills.map((s) => <li class="pill">{s}</li>)}</ul>
     </section>

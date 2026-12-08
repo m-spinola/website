@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import { site } from '../data/site.js';
+import Motion from '../components/Motion.astro';
 
 const { title, description, ogImage = site.ogImage, footerEmail = true } = Astro.props;
 const canonical = new URL(Astro.url.pathname, site.url).href;
@@ -43,9 +44,9 @@ const UMAMI_WEBSITE_ID = ''; // Umami Cloud website ID
     <header class="nav" id="top">
       <a href="/" class="nav-name">Miguel Spinola <span class="nav-title">Brand Design Lead</span></a>
       <nav class="nav-links">
-        <a href="/work" aria-current={Astro.url.pathname.startsWith('/work') ? 'page' : undefined}>Work</a>
-        <a href="/craft" aria-current={Astro.url.pathname.startsWith('/craft') ? 'page' : undefined}>Craft</a>
-        <a href="/about" aria-current={Astro.url.pathname.startsWith('/about') ? 'page' : undefined}>About</a>
+        <a class="u" href="/work" aria-current={Astro.url.pathname.startsWith('/work') ? 'page' : undefined}>Work</a>
+        <a class="u" href="/craft" aria-current={Astro.url.pathname.startsWith('/craft') ? 'page' : undefined}>Craft</a>
+        <a class="u" href="/about" aria-current={Astro.url.pathname.startsWith('/about') ? 'page' : undefined}>About</a>
         <button class="theme-toggle" type="button" aria-label="Toggle light and dark mode"><span></span></button>
       </nav>
       <button class="menu-btn" type="button" aria-label="Open menu" aria-expanded="false"></button>
@@ -69,12 +70,12 @@ const UMAMI_WEBSITE_ID = ''; // Umami Cloud website ID
     </main>
 
     <footer class="footer">
-      <a href="#top">↑ Back to top</a>
+      <a class="u" href="#top">↑ Back to top</a>
       <span class="footer-copy">© 2026 - Portugal, <time class="clock">--:--:--</time></span>
       {footerEmail && <a class="footer-email" href={`mailto:${site.email}`}>{site.email}</a>}
       <span class="footer-social">
-        <a href={site.instagram} target="_blank" rel="noopener">Instagram</a>
-        <a href={site.linkedin} target="_blank" rel="noopener">LinkedIn</a>
+        <a class="u" href={site.instagram} target="_blank" rel="noopener">Instagram</a>
+        <a class="u" href={site.linkedin} target="_blank" rel="noopener">LinkedIn</a>
       </span>
     </footer>
 
@@ -102,14 +103,7 @@ const UMAMI_WEBSITE_ID = ''; // Umami Cloud website ID
         menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
         document.querySelector('.menu')?.setAttribute('aria-hidden', String(!open));
       });
-
-      // Reveal on scroll
-      const io = new IntersectionObserver((entries) => {
-        entries.forEach((e) => {
-          if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-        });
-      }, { rootMargin: '0px 0px -8% 0px' });
-      document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
     </script>
+    <Motion />
   </body>
 </html>
