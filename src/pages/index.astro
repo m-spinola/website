@@ -163,7 +163,7 @@ const EASE_B = '0, 0.59, 0.35, 0.98';
   .contact-row { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; }
   .contact-note { grid-column: 7 / span 2; }
   .note-m { display: none; }
-  .contact-big { display: block; container-type: inline-size; width: 100%; }
+  .contact-big { display: block; container-type: inline-size; width: 100%; overflow: clip; } /* like the Framer SVG: the text never spills below its box */
   .contact-big span {
     display: block; white-space: pre; font-size: calc(100cqw * 0.190296); line-height: 0.8; letter-spacing: -0.03em;
   }
