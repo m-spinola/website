@@ -11,8 +11,8 @@
 ---
 <div class="cursor" aria-hidden="true">
   <div class="c-blob"><span class="c-text"></span></div>
-  <img class="c-img" alt="" />
 </div>
+<div class="cursor-img" aria-hidden="true"><img class="c-img" alt="" /></div>
 <span class="c-measure t-nav" aria-hidden="true"></span>
 
 <style is:global>
@@ -71,10 +71,12 @@
   .cursor[data-v='ball'] { mix-blend-mode: difference; }
   .cursor:not([data-v='ball']) .c-blob { background: var(--bg); border-color: var(--fg); border-radius: 37px; }
   .cursor:not([data-v='ball']) .c-text { opacity: 1; transition-delay: 0.1s; }
-  .cursor[data-v='img'] .c-blob { opacity: 0; }
+  /* Work page: the project thumbnail floats beside the dot (the dot stays visible) */
+  .cursor-img { display: none; }
+  .has-cursor .cursor-img { display: block; position: fixed; left: 0; top: 0; z-index: 29; pointer-events: none; }
   .c-img { position: absolute; left: 0; top: 0; width: 350px; height: 197px; object-fit: cover; border-radius: 4px; max-width: none; opacity: 0;
     transform: translate(24px, 24px) scale(0.9); transform-origin: 0 0; transition: opacity 0.25s, transform 0.4s cubic-bezier(0.3, 1.25, 0.5, 1); }
-  .cursor[data-v='img'] .c-img { opacity: 1; transform: translate(24px, 24px); }
+  .cursor-img.show .c-img { opacity: 1; transform: translate(24px, 24px); }
 
   @media (prefers-reduced-motion: reduce) {
     .js [data-a], .js [data-split] .split-line { opacity: 1 !important; transform: none !important; transition: none !important; }
@@ -205,11 +207,12 @@
     root.classList.add('has-cursor');
     const blob = cursor.querySelector<HTMLElement>('.c-blob')!;
     const text = cursor.querySelector<HTMLElement>('.c-text')!;
-    const img = cursor.querySelector<HTMLImageElement>('.c-img')!;
+    const imgWrap = document.querySelector<HTMLElement>('.cursor-img')!;
+    const img = imgWrap.querySelector<HTMLImageElement>('.c-img')!;
     const meas = document.querySelector<HTMLElement>('.c-measure')!;
     const labels: Record<string, string> = { drag: 'Drag', email: 'hello@miguelspinola.com', copied: 'Copied to clipboard!' };
     let x = -100, y = -100, raf = 0, copied = 0, current = '';
-    const place = () => { cursor.style.transform = `translate(${x}px, ${y}px)`; raf = 0; };
+    const place = () => { cursor.style.transform = imgWrap.style.transform = `translate(${x}px, ${y}px)`; raf = 0; };
     const setV = (v: string) => {
       if (current === v) return;
       current = v; cursor.dataset.v = v;
@@ -226,11 +229,12 @@
       if (!raf) raf = requestAnimationFrame(place);
       const t = (e.target as Element).closest?.('[data-cursor]') as HTMLElement | null;
       let v = t?.dataset.cursor || 'ball';
-      if (v === 'img') { const src = t!.dataset.cursorImg!; if (img.getAttribute('src') !== src) img.src = src; }
+      if (v === 'img') { const src = t!.dataset.cursorImg!; if (img.getAttribute('src') !== src) img.src = src; v = 'ball'; }
+      imgWrap.classList.toggle('show', t?.dataset.cursor === 'img');
       if (v === 'email' && copied) v = 'copied';
       setV(v);
     }, { passive: true });
-    document.addEventListener('mouseleave', () => cursor.classList.remove('on'));
+    document.addEventListener('mouseleave', () => { cursor.classList.remove('on'); imgWrap.classList.remove('show'); });
     document.addEventListener('mouseenter', () => cursor.classList.add('on'));
     // Email cursor: a click copies the address and shows "Copied to clipboard!" for 3 seconds
     addEventListener('click', (e) => {

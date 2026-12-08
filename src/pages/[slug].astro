@@ -4,6 +4,7 @@ import Asset from '../components/Asset.astro';
 import { projects } from '../data/projects.js';
 import layouts from '../data/layouts.json';
 import switches from '../data/case-switch.json';
+import aspects from '../data/case-aspects.json';
 import fs from 'node:fs';
 import { site } from '../data/site.js';
 
@@ -16,6 +17,8 @@ export function getStaticPaths() {
 
 const { project: p, next } = Astro.props;
 const rows = layouts[p.layout];
+// Each Framer row has its own aspect ratio (1.77778 or 1.77551)
+const rowAr = (i) => aspects[p.slug]?.[i] ?? 1.77778;
 const ogImage = fs.existsSync(`public/og/${p.slug}.jpg`) ? `/og/${p.slug}.jpg` : site.ogImage;
 
 // Desktop: one sticky panel on the left whose content changes as you scroll (Framer variants).
@@ -26,7 +29,10 @@ const switchAt = new Map();
 sw.forEach(([r, off, v]) => switchAt.set(r, [...(switchAt.get(r) ?? []), `${off}:${v}`]));
 // Tablet/phone: the body paragraphs sit between the image rows; "Next project" closes the page.
 const textAfter = new Map(p.body.map((b, i) => [b.afterRow, i]));
-const cellStyle = (c) => `--x:${c.x};--wf:${c.wf};--y:${c.y};--hf:${c.hf}`;
+const cellStyle = (c) => {
+  const v = (pre, f) => `--${pre}x:${f.x};--${pre}wf:${f.wf};--${pre}y:${f.y};--${pre}hf:${f.hf}`;
+  return [v('', c), c.tab && v('t', c.tab), c.pho && v('p', c.pho)].filter(Boolean).join(';');
+};
 const alt = (name) => `${p.client}: ${name.replace(/^[a-z]+-/, '').replace(/-/g, ' ')}`;
 const EASE = '0.13, 0.61, 0.5, 1';
 ---
@@ -62,7 +68,7 @@ const EASE = '0.13, 0.61, 0.5, 1';
       <div class="content" data-a="fade" data-onload data-y="12" data-delay="0.6" data-ease={EASE}>
         {rows.map((row, ri) => (
           <>
-            <div class="row" data-switch={switchAt.get(ri)?.join(' ')}>
+            <div class="row" style={`aspect-ratio:${rowAr(ri)}`} data-switch={switchAt.get(ri)?.join(' ')}>
               {row.map((c) => (
                 <div class="cell" style={cellStyle(c)}>
                   <Asset name={c.name} alt={alt(c.name)} eager={ri === 0} />
@@ -106,17 +112,18 @@ const EASE = '0.13, 0.61, 0.5, 1';
   .tag { display: flex; align-items: center; gap: 2px; padding: 8px 16px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--fg); font-size: 12px; line-height: 1.2; white-space: pre; }
   .next-link { display: inline-block; }
 
-  .content { container-type: inline-size; }
-  /* Framer rounds each row up to a whole pixel */
-  .row { position: relative; aspect-ratio: 1.77778; }
-  @media (min-width: 1440px) { .row { aspect-ratio: auto; height: round(up, calc(100cqw / 1.77778), 1px); } }
+  .row { position: relative; }
   .cell {
     position: absolute;
-    left: calc(var(--x) * (100% + var(--img-gap)));
-    width: calc(var(--wf) * (100% + var(--img-gap)) - var(--img-gap));
-    top: calc(var(--y) * (100% + var(--img-gap)));
-    height: calc(var(--hf) * (100% + var(--img-gap)) - var(--img-gap));
+    --cx: var(--x); --cwf: var(--wf); --cy: var(--y); --chf: var(--hf);
+    left: calc(var(--cx) * (100% + var(--img-gap)));
+    width: calc(var(--cwf) * (100% + var(--img-gap)) - var(--img-gap));
+    top: calc(var(--cy) * (100% + var(--img-gap)));
+    height: calc(var(--chf) * (100% + var(--img-gap)) - var(--img-gap));
   }
+  /* a few Framer cells split differently on tablet / phone */
+  @media (max-width: 1439.98px) and (min-width: 810px) { .cell { --cx: var(--tx, var(--x)); --cwf: var(--twf, var(--wf)); --cy: var(--ty, var(--y)); --chf: var(--thf, var(--hf)); } }
+  @media (max-width: 809.98px) { .cell { --cx: var(--px, var(--x)); --cwf: var(--pwf, var(--wf)); --cy: var(--py, var(--y)); --chf: var(--phf, var(--hf)); } }
   .cell :global(img), .cell :global(video), .cell :global(.placeholder) { width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius); }
   .text-row, .next-row { display: none; }
 
