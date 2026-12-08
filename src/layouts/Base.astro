@@ -81,7 +81,7 @@ const UMAMI_WEBSITE_ID = ''; // Umami Cloud website ID
     </main>
 
     <footer class:list={['footer t-nav', footerClass]}>
-      <a class="u" href="#top">↑ Back to top</a>
+      <a class="u" href="#top" data-top>↑ Back to top</a>
       {footerCopy && <span class="footer-copy">© 2026 - Portugal, <time class="clock">--:--:--</time></span>}
       {footerEmail && <a class="footer-email" href={`mailto:${site.email}`} data-copy={site.email}>{site.email}</a>}
       <span class="footer-social">
@@ -112,6 +112,12 @@ const UMAMI_WEBSITE_ID = ''; // Umami Cloud website ID
         root.dataset.theme = next;
         try { localStorage.setItem('theme', next); } catch (e) {}
         sync();
+      }));
+
+      // Back to top: smooth scroll to the top of the page (Framer link with smooth scroll)
+      document.querySelectorAll('[data-top]').forEach((a) => a.addEventListener('click', (e) => {
+        e.preventDefault();
+        window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       }));
 
       // Footer email: a click copies the address (Framer "Email" component)
