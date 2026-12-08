@@ -26,6 +26,7 @@
   .js [data-a='line'].in { transition: transform var(--dur, 1.2s) var(--ease, cubic-bezier(1, 0.01, 0.28, 0.98)) var(--delay, 0s); }
 
   [data-split] { font-kerning: none; font-variant-ligatures: none; } /* Framer wraps each letter in its own span, which turns kerning off */
+  .js [data-split]:not(.split) { opacity: 0; } /* hidden until Geist has loaded and the lines are measured */
   .split-line { display: block; }
   .js [data-split] .split-line { opacity: 0.001; transform: translateY(var(--y, 24px)); }
   .js [data-split].in .split-line {
@@ -109,12 +110,13 @@
     el.innerHTML = lines.map((l, i) => `<span class="split-line" aria-hidden="true" style="--d:${(start + stagger * i).toFixed(2)}s">${l.join(' ')}</span>`).join('');
   };
   const splits = [...document.querySelectorAll<HTMLElement>('[data-split]')];
-  const runSplits = () => splits.forEach((el) => { if (!el.dataset.orig) el.dataset.orig = el.innerHTML; else el.innerHTML = el.dataset.orig; splitLines(el); });
+  const runSplits = () => splits.forEach((el) => { if (!el.dataset.orig) el.dataset.orig = el.innerHTML; else el.innerHTML = el.dataset.orig; splitLines(el); el.classList.add('split'); });
   splits.forEach(setVars);
-  runSplits();
-  document.fonts?.ready.then(runSplits); // re-measure once Geist has loaded
+  // Split once, after Geist has loaded (line breaks depend on it), then play the reveal
+  const fontsReady = Promise.race([document.fonts?.ready ?? Promise.resolve(), new Promise((r) => setTimeout(r, 1500))]);
+  const splitsReady = fontsReady.then(() => { runSplits(); return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); });
   let rw = innerWidth;
-  addEventListener('resize', () => { if (innerWidth !== rw) { rw = innerWidth; runSplits(); } });
+  addEventListener('resize', () => { if (innerWidth !== rw && splits.every((e) => e.classList.contains('split'))) { rw = innerWidth; runSplits(); } });
   document.querySelectorAll<HTMLElement>('[data-a]').forEach(setVars);
 
   // ---- Tickers (Framer Ticker: velocity, hover factor, draggable) ----
@@ -177,8 +179,15 @@
       return true;
     });
   };
+  const reveal = (el: HTMLElement) => {
+    if (reduce || el.hasAttribute('data-onload')) return el.classList.add('in');
+    const ref = el.dataset.trigger ? document.querySelector<HTMLElement>(el.dataset.trigger) : null;
+    if (ref) { pending.push({ el, ref, off: parseFloat(el.dataset.offset || '0') }); checkTargets(); }
+    else io.observe(el);
+  };
+  splitsReady.then(() => splits.forEach(reveal));
   const go = () => {
-    document.querySelectorAll<HTMLElement>('[data-a],[data-split]').forEach((el) => {
+    document.querySelectorAll<HTMLElement>('[data-a]').forEach((el) => {
       if (reduce || el.hasAttribute('data-onload')) return el.classList.add('in');
       const ref = el.dataset.trigger ? document.querySelector<HTMLElement>(el.dataset.trigger) : null;
       if (ref) pending.push({ el, ref, off: parseFloat(el.dataset.offset || '0') });
