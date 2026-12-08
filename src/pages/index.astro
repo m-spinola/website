@@ -146,6 +146,9 @@ const EASE_B = '0, 0.59, 0.35, 0.98';
   .thumbs .t-track { gap: 24px; height: 100%; }
   .card { display: block; flex: none; width: 600px; height: 100%; border-radius: 8px; overflow: hidden; }
   .card :global(img), .card :global(video), .card :global(.placeholder) { width: 100%; height: 100%; object-fit: cover; }
+  /* Framer hover: the image zooms to 105% (tween .6s, ease [0,.64,.5,1]) */
+  .card :global(img), .card :global(video) { transition: transform 0.6s cubic-bezier(0, 0.64, 0.5, 1); }
+  @media (hover: hover) { .card:hover :global(img), .card:hover :global(video) { transform: scale(1.05); } }
 
   .services { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 56px 24px; padding: 320px 40px; }
   .cap-head { grid-column: span 6; display: flex; flex-direction: column; gap: 10px; }
