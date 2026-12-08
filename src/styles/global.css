@@ -126,20 +126,29 @@ main.bare:has(> .contact:last-child) { margin-bottom: 0; } /* homepage: contact 
   .nav-bar { padding: 24px 0; height: 72px; align-items: flex-start; }
   .nav-logo { margin-top: 1px; }
   .menu-btn { display: block; position: relative; width: 24px; height: 24px; background: none; border: 0; padding: 0; cursor: pointer; color: var(--fg); }
-  .menu-btn i { position: absolute; left: 0; width: 24px; height: 2px; background: currentColor; transition: transform 0.4s cubic-bezier(0.3, 1.25, 0.5, 1), top 0.4s cubic-bezier(0.3, 1.25, 0.5, 1); }
-  .menu-btn i:first-child { top: 7px; }
-  .menu-btn i:last-child { top: 14px; }
-  .menu-open .menu-btn i:first-child { top: 11px; transform: rotate(45deg); }
-  .menu-open .menu-btn i:last-child { top: 11px; transform: rotate(-45deg); }
+  /* Framer burger: 24×1px lines drawn with a 2px stroke centred on their top edge */
+  .menu-btn i { position: absolute; left: 0; width: 24px; height: 1px; transition: transform 0.4s cubic-bezier(0.3, 1.25, 0.5, 1), top 0.4s cubic-bezier(0.3, 1.25, 0.5, 1); }
+  .menu-btn i::before { content: ''; position: absolute; left: 0; right: 0; top: -1px; height: 2px; background: currentColor; }
+  .menu-btn i:first-child { top: 8px; }
+  .menu-btn i:last-child { top: 15px; }
+  .menu-open .menu-btn i:first-child { top: 12px; transform: rotate(45deg); }
+  .menu-open .menu-btn i:last-child { top: 12px; transform: rotate(-45deg); }
   .menu {
     display: block; position: fixed; inset: 72px 0 0; z-index: 9; background: var(--bg); padding: 24px var(--pad) 0;
-    opacity: 0; pointer-events: none; transition: opacity 0.3s;
+    visibility: hidden; pointer-events: none;
   }
-  .menu-open .menu { opacity: 1; pointer-events: auto; }
+  .menu-open .menu { visibility: visible; pointer-events: auto; }
+  /* Framer menu: links rise in (.2/.2/.4s), divider grows from the centre, email row last (.6s) */
+  .menu-open .menu-links a, .menu-open .menu-foot { animation: menu-rise 0.6s cubic-bezier(0.05, 0.56, 0.5, 1) 0.2s both; }
+  .menu-open .menu-links a:nth-child(3) { animation-delay: 0.4s; }
+  .menu-open .menu-foot { animation-delay: 0.6s; }
+  .menu-open .menu-line { animation: menu-line 1.2s cubic-bezier(1, 0.01, 0.28, 0.98) 0.1s both; }
+  @keyframes menu-rise { from { opacity: 0.001; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  @keyframes menu-line { from { transform: scale(0); } to { transform: none; } }
   .menu-open { overflow: hidden; }
   .menu-links { display: flex; flex-direction: column; gap: 10px; }
   .menu-links a { font-size: 48px; line-height: 1; letter-spacing: -0.03em; width: fit-content; }
-  .menu-line { height: 1px; background: var(--fg); width: calc(100% - 100px); margin-top: 48px; }
+  .menu-line { height: 1px; background: var(--fg); width: 100%; margin-top: 48px; }
   .menu-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 24px; }
   .menu-foot a { font-size: 18px; line-height: 1; }
 }
