@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import Asset from '../components/Asset.astro';
 import { projects } from '../data/projects.js';
 import layouts from '../data/layouts.json';
+import switches from '../data/case-switch.json';
 import fs from 'node:fs';
 import { site } from '../data/site.js';
 
@@ -17,80 +18,98 @@ const { project: p, next } = Astro.props;
 const rows = layouts[p.layout];
 const ogImage = fs.existsSync(`public/og/${p.slug}.jpg`) ? `/og/${p.slug}.jpg` : site.ogImage;
 
-// Split the image rows into sections. Desktop shows each section's text in a sticky left column;
-// tablet and phone show the same text between the image rows.
-//   section 0: intro + credits      → rows up to the first body paragraph
-//   section n: body paragraph n     → rows up to the next paragraph
-//   last:      "Next project →"     → the final row
-const cuts = p.body.map((b) => b.afterRow);
-const bounds = [0, ...cuts, rows.length - 1, rows.length];
-const sections = bounds.slice(0, -1).map((start, i) => ({
-  kind: i === 0 ? 'intro' : i <= p.body.length ? 'body' : 'next',
-  text: i > 0 && i <= p.body.length ? p.body[i - 1].text : null,
-  rows: rows.slice(start, bounds[i + 1]),
-  first: start,
-}));
+// Desktop: one sticky panel on the left whose content changes as you scroll (Framer variants).
+// Each switch is [image row index, offset px, variant]; the variant shows once that row's top
+// is within `offset` px of the top of the window.
+const sw = switches[p.slug] ?? [[0, 500, 'info']];
+const switchAt = new Map();
+sw.forEach(([r, off, v]) => switchAt.set(r, [...(switchAt.get(r) ?? []), `${off}:${v}`]));
+// Tablet/phone: the body paragraphs sit between the image rows; "Next project" closes the page.
+const textAfter = new Map(p.body.map((b, i) => [b.afterRow, i]));
 const cellStyle = (c) => `--x:${c.x};--wf:${c.wf};--y:${c.y};--hf:${c.hf}`;
 const alt = (name) => `${p.client}: ${name.replace(/^[a-z]+-/, '').replace(/-/g, ' ')}`;
+const EASE = '0.13, 0.61, 0.5, 1';
 ---
-<Base title={p.metaTitle} description={p.description} ogImage={ogImage}>
+<Base title={p.metaTitle} description={p.description} ogImage={ogImage} bare={true} footerClass="f-case" gap={40}>
   <article class="case">
-    {sections.map((s) => (
-      <section class:list={['sec', `sec-${s.kind}`]}>
-        <div class="side">
-          <div class="side-inner" data-reveal data-y="12" data-delay={s.first === 0 ? '0.6' : undefined} data-ease="b">
-            {s.kind === 'intro' && (
-              <>
-                <h1 class="label">{p.pageTitle ?? p.title}</h1>
-                <p class="intro">{p.intro}</p>
-                <ul class="credits">
-                  {p.credits.map(([k, v]) => <li><b>{k}:</b> {v}</li>)}
-                </ul>
-              </>
-            )}
-            {s.kind === 'body' && <p class="body-text">{s.text}</p>}
-            {s.kind === 'next' && <a class="next big" href={`/${next.slug}`}>Next project →</a>}
+    <div class="info-m">
+      <h1 class="t-lead p-title" data-a="fade" data-y="12" data-delay="0.2" data-dur="0.6" data-ease={EASE}><strong>{p.pageTitle ?? p.title}</strong></h1>
+      <div class="p-info">
+        <p class="t-body p-desc" data-a="fade" data-y="12" data-delay="0.3" data-dur="0.6" data-ease={EASE}>{p.intro}</p>
+        <ul class="tags" data-a="fade" data-y="12" data-delay="0.4" data-dur="0.6" data-ease={EASE}>
+          {p.credits.map(([k, v]) => <li class="tag"><strong>{k}:</strong><span>{v}</span></li>)}
+        </ul>
+      </div>
+    </div>
+    <div class="grid">
+      <aside class="panel" data-panel>
+        <div class="v v-info" data-v="info">
+          <h2 class="t-lead p-title"><strong>{p.pageTitle ?? p.title}</strong></h2>
+          <div class="p-info">
+            <p class="t-body p-desc">{p.intro}</p>
+            <ul class="tags">
+              {p.credits.map(([k, v]) => <li class="tag"><strong>{k}:</strong><span>{v}</span></li>)}
+            </ul>
           </div>
         </div>
-        <div class="rows" data-reveal data-y="12" data-delay={s.first === 0 ? '0.6' : undefined} data-ease="b">
-          {s.rows.map((row, ri) => (
-            <div class="row">
+        {p.body.map((b, i) => (
+          <div class="v" data-v={`c${i + 1}`}><p class="t-body p-text">{b.text}</p></div>
+        ))}
+        <div class="v" data-v="next">
+          <a class="next-link t-hero" href={`/${next.slug}`} data-cursor="img" data-cursor-img={`/cursor/${next.slug}.webp`}>Next project →</a>
+        </div>
+      </aside>
+      <div class="content" data-a="fade" data-onload data-y="12" data-delay="0.6" data-ease={EASE}>
+        {rows.map((row, ri) => (
+          <>
+            <div class="row" data-switch={switchAt.get(ri)?.join(' ')}>
               {row.map((c) => (
                 <div class="cell" style={cellStyle(c)}>
-                  <Asset name={c.name} alt={alt(c.name)} eager={s.first + ri === 0} />
+                  <Asset name={c.name} alt={alt(c.name)} eager={ri === 0} />
                 </div>
               ))}
             </div>
-          ))}
+            {textAfter.has(ri + 1) && (
+              <div class="text-row"><p class="t-body" data-a="fade" data-y="12" data-delay="0.1" data-dur="0.6" data-ease={EASE}>{p.body[textAfter.get(ri + 1)].text}</p></div>
+            )}
+          </>
+        ))}
+        <div class="next-row">
+          <a class="next-link t-hero" href={`/${next.slug}`} data-a="fade" data-y="12" data-delay="0.1" data-dur="0.6" data-ease={EASE}>Next project →</a>
         </div>
-      </section>
-    ))}
+      </div>
+    </div>
   </article>
 </Base>
 
 <style>
-  /* ---------- Desktop (≥1440): sticky text in columns 1–4, images in columns 6–12 ---------- */
-  .case { padding: 40px 0 40px; }
-  .sec { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: start; }
-  .side { grid-column: 1 / 5; align-self: stretch; }
-  .side-inner { position: sticky; top: 110px; }
-  /* Desktop: only the section in view shows its text */
-  @media (min-width: 1440px) {
-    .case .sec .side-inner.in { transition: opacity 0.5s var(--ease-b), transform 0.8s var(--ease-b); }
-    .case .sec:not(.active) .side-inner.in { opacity: 0; }
-  }
-  .rows { grid-column: 6 / 13; }
+  /* ---------- Desktop (≥1440): sticky panel in columns 1–4, images in columns 6–12 ---------- */
+  .case { padding: 0 40px; display: flex; flex-direction: column; gap: 24px; }
+  .info-m { display: none; flex-direction: column; gap: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: repeat(2, min-content); gap: 24px; align-items: start; }
+  .panel { grid-column: span 4; position: sticky; top: 110px; display: grid; }
+  .content { grid-column: 6 / span 7; display: flex; flex-direction: column; gap: 16px; }
 
-  h1 { margin-bottom: 15px; }
-  .intro { margin-bottom: 23px; }
-  .credits { display: flex; flex-wrap: wrap; gap: 8px; }
-  .credits li { font-size: 12px; line-height: 14.4px; border: 1px solid var(--fg); border-radius: 6px; padding: 8px 16px; }
-  .credits b { font-weight: 600; }
-  .next { display: inline-block; font-size: var(--fs-next); transition: opacity 0.3s; }
-  .next:hover { opacity: 0.6; }
+  .v { grid-area: 1 / 1; display: none; }
+  .v.on { display: block; }
+  .v.on > *, .v.on .p-info > * { animation: rise 0.6s cubic-bezier(0.13, 0.61, 0.5, 1) both; animation-delay: 0.1s; }
+  .v-info.on .p-title { animation-delay: 0.2s; }
+  .v-info.on .p-desc { animation-delay: 0.3s; }
+  .v-info.on .tags { animation-delay: 0.4s; }
+  .v-info.on .p-info { animation: none; }
+  @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 
-  /* Image rows keep Figma's arrangement; gaps follow the breakpoint */
-  .row { position: relative; aspect-ratio: 1200 / 675; margin-bottom: var(--img-gap); }
+  .v-info { display: none; flex-direction: column; gap: 16px; }
+  .v-info.on { display: flex; }
+  .p-info { display: flex; flex-direction: column; gap: 24px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag { display: flex; align-items: center; gap: 2px; padding: 8px 16px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--fg); font-size: 12px; line-height: 1.2; white-space: pre; }
+  .next-link { display: inline-block; }
+
+  .content { container-type: inline-size; }
+  /* Framer rounds each row up to a whole pixel */
+  .row { position: relative; aspect-ratio: 1.77778; }
+  @media (min-width: 1440px) { .row { aspect-ratio: auto; height: round(up, calc(100cqw / 1.77778), 1px); } }
   .cell {
     position: absolute;
     left: calc(var(--x) * (100% + var(--img-gap)));
@@ -99,27 +118,56 @@ const alt = (name) => `${p.client}: ${name.replace(/^[a-z]+-/, '').replace(/-/g,
     height: calc(var(--hf) * (100% + var(--img-gap)) - var(--img-gap));
   }
   .cell :global(img), .cell :global(video), .cell :global(.placeholder) { width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius); }
+  .text-row, .next-row { display: none; }
 
-  /* ---------- Tablet (810–1439): text between rows ---------- */
+  /* ---------- Tablet (810–1439) and phone: no side panel; text between the rows ---------- */
   @media (max-width: 1439.98px) {
-    .case { padding: 52px 0 40px; }
-    .sec { display: block; }
-    .side, .rows { grid-column: auto; }
-    .side-inner { position: static; }
-    h1 { margin-bottom: 16px; }
-    .intro { margin-bottom: 24px; }
-    .sec-intro .side { margin-bottom: 13px; }
-    .body-text { width: 73.4%; margin: 192px auto 184px; }
-    .sec-next { display: grid; grid-template-columns: minmax(0, 1fr); }
-    .sec-next .side { order: 2; margin-top: 61px; }
+    .case { padding: 0 32px; }
+    .grid { display: flex; flex-direction: column; gap: 16px; }
+    .panel { display: none; }
+    .info-m { display: flex; }
+    .content { width: 100%; }
+    .text-row { display: flex; justify-content: center; padding: 180px 120px; }
+    .next-row { display: block; padding-top: 60px; }
   }
-
-  /* ---------- Phone (≤809) ---------- */
   @media (max-width: 809.98px) {
-    .case { padding: 53px 0 32px; }
-    .intro { margin-bottom: 23px; }
-    .sec-intro .side { margin-bottom: 24px; }
-    .body-text { width: 100%; margin: 92px 0 76px; }
-    .sec-next .side { margin-top: 45px; }
+    .case { padding: 0 16px; }
+    .grid { gap: 8px; }
+    .content { gap: 8px; }
+    .text-row { padding: 80px 0; }
+    .next-row { padding-top: 40px; }
   }
 </style>
+
+<script>
+  // Tablet: Framer rounds these blocks up to whole pixels
+  const snap = () => document.querySelectorAll<HTMLElement>('.text-row, .info-m').forEach((el) => {
+    el.style.height = '';
+    if (innerWidth >= 810 && innerWidth < 1440) el.style.height = Math.ceil(el.getBoundingClientRect().height - 0.01) + 'px';
+  });
+  snap(); document.fonts?.ready.then(snap); addEventListener('resize', snap);
+
+  // Desktop panel: show the variant whose switch row has been reached (Framer scroll targets)
+  const panel = document.querySelector<HTMLElement>('[data-panel]');
+  if (panel) {
+    const pts: { el: HTMLElement; off: number; v: string }[] = [];
+    document.querySelectorAll<HTMLElement>('[data-switch]').forEach((el) =>
+      el.dataset.switch!.split(' ').forEach((s) => { const [off, v] = s.split(':'); pts.push({ el, off: +off, v }); }));
+    let current = '';
+    const show = (v: string) => {
+      if (v === current) return;
+      current = v;
+      panel.querySelectorAll<HTMLElement>('.v').forEach((n) => n.classList.toggle('on', n.dataset.v === v));
+    };
+    const update = () => {
+      let v = 'info';
+      for (const p of pts) if (p.el.getBoundingClientRect().top - 1 - p.off <= 0) v = p.v;
+      if (!panel.querySelector(`[data-v="${v}"]`)) return; // a variant without text keeps the previous one
+      show(v);
+    };
+    show('info');
+    addEventListener('scroll', update, { passive: true });
+    addEventListener('resize', update);
+    update();
+  }
+</script>

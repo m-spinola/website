@@ -154,7 +154,7 @@ main.bare:has(> .contact:last-child) { margin-bottom: 0; } /* homepage: contact 
 .footer-social { display: flex; gap: 24px; }
 .footer-email { width: 181px; text-align: center; white-space: pre; }
 @media (max-width: 1439.98px) and (min-width: 810px) { .footer { padding: 24px 0; } }
-@media (max-width: 809.98px) { .footer-copy, .footer-email { display: none; } }
+@media (max-width: 809.98px) { .footer-copy, .footer-email { display: none; } .footer.f-case { margin: 0 32px; padding: 24px 0; } }
 
 /* Hover underline (the Framer site's .animated-underline) lives in Motion.astro */
 

@@ -3,7 +3,7 @@ import '../styles/global.css';
 import { site } from '../data/site.js';
 import Motion from '../components/Motion.astro';
 
-const { title, description, ogImage = site.ogImage, footerEmail = true, footerCopy = true, bare = false } = Astro.props;
+const { title, description, ogImage = site.ogImage, footerEmail = true, footerCopy = true, bare = false, footerClass = '', gap } = Astro.props;
 const canonical = new URL(Astro.url.pathname, site.url).href;
 
 // Analytics. Fill these in after creating the sites; empty values render nothing.
@@ -76,11 +76,11 @@ const UMAMI_WEBSITE_ID = ''; // Umami Cloud website ID
       </div>
     </div>
 
-    <main class={bare ? 'bare' : undefined}>
+    <main class={bare ? 'bare' : undefined} style={gap ? `--gap:${gap}px` : undefined}>
       <slot />
     </main>
 
-    <footer class="footer t-nav">
+    <footer class:list={['footer t-nav', footerClass]}>
       <a class="u" href="#top">↑ Back to top</a>
       {footerCopy && <span class="footer-copy">© 2026 - Portugal, <time class="clock">--:--:--</time></span>}
       {footerEmail && <a class="footer-email" href={`mailto:${site.email}`} data-copy={site.email}>{site.email}</a>}
