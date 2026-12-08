@@ -131,7 +131,7 @@ const UMAMI_WEBSITE_ID = ''; // Umami Cloud website ID
         menuBtn.setAttribute('aria-expanded', String(open));
         menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
         document.querySelector('.menu')?.setAttribute('aria-hidden', String(!open));
-        if (open) document.querySelector('.nav')?.classList.remove('nav-hidden');
+        if (open) { document.querySelector('.nav')?.classList.remove('nav-hidden'); document.documentElement.classList.add('tt-on'); }
       });
     </script>
     <Motion />

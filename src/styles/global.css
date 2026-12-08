@@ -60,7 +60,7 @@
   color-scheme: dark;
 }
 @media (max-width: 809.98px) {
-  [data-theme='dark'] { --fg: #fff; } /* phone: the toggle isn't mounted, so Framer's default dark token applies */
+  [data-theme='dark']:not(.tt-on) { --fg: #fff; } /* phone: Framer's default dark token, until the menu's toggle mounts */
 }
 /* legacy names used by the other pages */
 :root { --muted: color-mix(in srgb, var(--fg) 55%, transparent); --ph: var(--t2); --ph-fg: color-mix(in srgb, var(--fg) 40%, transparent); }
@@ -126,11 +126,11 @@ main.bare:has(> .contact:last-child) { margin-bottom: 0; } /* homepage: contact 
   .nav-bar { padding: 24px 0; height: 72px; align-items: flex-start; }
   .nav-logo { margin-top: 1px; }
   .menu-btn { display: block; position: relative; width: 24px; height: 24px; background: none; border: 0; padding: 0; cursor: pointer; color: var(--fg); }
-  .menu-btn i { position: absolute; left: 0; width: 24px; height: 1px; background: currentColor; transition: transform 0.4s cubic-bezier(0.3, 1.25, 0.5, 1), top 0.4s cubic-bezier(0.3, 1.25, 0.5, 1); }
-  .menu-btn i:first-child { top: 8px; }
-  .menu-btn i:last-child { top: 15px; }
-  .menu-open .menu-btn i:first-child { top: 12px; transform: scale(0.75) rotate(45deg); }
-  .menu-open .menu-btn i:last-child { top: 12px; transform: scale(0.75) rotate(-45deg); }
+  .menu-btn i { position: absolute; left: 0; width: 24px; height: 2px; background: currentColor; transition: transform 0.4s cubic-bezier(0.3, 1.25, 0.5, 1), top 0.4s cubic-bezier(0.3, 1.25, 0.5, 1); }
+  .menu-btn i:first-child { top: 7px; }
+  .menu-btn i:last-child { top: 14px; }
+  .menu-open .menu-btn i:first-child { top: 11px; transform: rotate(45deg); }
+  .menu-open .menu-btn i:last-child { top: 11px; transform: rotate(-45deg); }
   .menu {
     display: block; position: fixed; inset: 72px 0 0; z-index: 9; background: var(--bg); padding: 24px var(--pad) 0;
     opacity: 0; pointer-events: none; transition: opacity 0.3s;

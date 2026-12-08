@@ -67,7 +67,7 @@ const EASE_ROW = '0.11, 0.57, 0.5, 1';
   .content { display: flex; flex-direction: column; align-items: flex-end; gap: 56px; padding: 0 40px 32px; }
   .intro, .block { width: 100%; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; }
   .photo { grid-column: span 4; border-radius: 8px; overflow: hidden; align-self: stretch; }
-  .photo :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .photo :global(img) { width: 100%; height: 100%; object-fit: cover; object-position: 21.2% 52.9%; } /* Framer focal point */
   .text { grid-column: 6 / span 5; display: flex; flex-direction: column; gap: 24px; }
   .about-h { font-weight: 600; }
   .bio { display: flex; flex-direction: column; gap: 20px; }
