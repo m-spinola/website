@@ -15,64 +15,106 @@ export function getStaticPaths() {
 
 const { project: p, next } = Astro.props;
 const rows = layouts[p.layout];
-const textAfter = (i) => p.body.filter((b) => b.afterRow === i + 1);
-// Social preview: public/og/<slug>.jpg if present, otherwise the site default
 const ogImage = fs.existsSync(`public/og/${p.slug}.jpg`) ? `/og/${p.slug}.jpg` : site.ogImage;
+
+// Split the image rows into sections. Desktop shows each section's text in a sticky left column;
+// tablet and phone show the same text between the image rows.
+//   section 0: intro + credits      → rows up to the first body paragraph
+//   section n: body paragraph n     → rows up to the next paragraph
+//   last:      "Next project →"     → the final row
+const cuts = p.body.map((b) => b.afterRow);
+const bounds = [0, ...cuts, rows.length - 1, rows.length];
+const sections = bounds.slice(0, -1).map((start, i) => ({
+  kind: i === 0 ? 'intro' : i <= p.body.length ? 'body' : 'next',
+  text: i > 0 && i <= p.body.length ? p.body[i - 1].text : null,
+  rows: rows.slice(start, bounds[i + 1]),
+  first: start,
+}));
+const cellStyle = (c) => `--x:${c.x};--wf:${c.wf};--y:${c.y};--hf:${c.hf}`;
+const alt = (name) => `${p.client}: ${name.replace(/^[a-z]+-/, '').replace(/-/g, ' ')}`;
 ---
 <Base title={p.metaTitle} description={p.description} ogImage={ogImage}>
   <article class="case">
-    <header class="case-head">
-      <h1 class="reveal">{p.pageTitle ?? p.title}</h1>
-      <p class="reveal">{p.intro}</p>
-      <ul class="credits reveal">
-        {p.credits.map(([k, v]) => <li class="pill"><b>{k}:</b>&nbsp;{v}</li>)}
-      </ul>
-    </header>
-
-    {rows.map((row, i) => (
-      <>
-        <div class="row reveal">
-          {row.map((c, j) => (
-            <div class="cell" style={`left:${c.l}%;top:${c.t}%;width:${c.w}%;height:${c.h}%;--r:${c.ratio}`}>
-              <Asset name={c.name} alt={`${p.client}: ${c.name.replace(/^[a-z]+-/, '').replace(/-/g, ' ')}`} eager={i === 0} />
+    {sections.map((s) => (
+      <section class:list={['sec', `sec-${s.kind}`]}>
+        <div class="side">
+          <div class="side-inner">
+            {s.kind === 'intro' && (
+              <>
+                <h1 class="label">{p.pageTitle ?? p.title}</h1>
+                <p class="intro">{p.intro}</p>
+                <ul class="credits">
+                  {p.credits.map(([k, v]) => <li><b>{k}:</b> {v}</li>)}
+                </ul>
+              </>
+            )}
+            {s.kind === 'body' && <p class="body-text">{s.text}</p>}
+            {s.kind === 'next' && <a class="next big" href={`/${next.slug}`}>Next project →</a>}
+          </div>
+        </div>
+        <div class="rows">
+          {s.rows.map((row, ri) => (
+            <div class="row">
+              {row.map((c) => (
+                <div class="cell" style={cellStyle(c)}>
+                  <Asset name={c.name} alt={alt(c.name)} eager={s.first + ri === 0} />
+                </div>
+              ))}
             </div>
           ))}
         </div>
-        {textAfter(i).map((b) => <p class="case-text reveal">{b.text}</p>)}
-      </>
+      </section>
     ))}
-
-    <a class="next" href={`/${next.slug}`}>
-      <span class="next-label">Next project →</span>
-      <span class="next-title">{next.title}</span>
-    </a>
   </article>
 </Base>
 
 <style>
-  .case { padding-top: 8vh; }
-  .case-head { margin-bottom: 24px; }
-  .case-head h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 12px; }
-  .case-head p { font-size: 16px; line-height: 1.2; max-width: 1200px; margin-bottom: 20px; }
-  .credits { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-  .credits .pill { font-size: 12px; padding: 7px 10px; border-radius: 6px; }
-  .credits b { font-weight: 600; }
+  /* ---------- Desktop (≥1440): sticky text in columns 1–4, images in columns 6–12 ---------- */
+  .case { padding: 40px 0 40px; }
+  .sec { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: start; }
+  .side { grid-column: 1 / 5; align-self: stretch; }
+  .side-inner { position: sticky; top: 110px; }
+  .rows { grid-column: 6 / 13; }
 
-  .row { position: relative; aspect-ratio: 1200 / 675; margin-bottom: var(--gap); }
-  .cell { position: absolute; }
+  h1 { margin-bottom: 15px; }
+  .intro { margin-bottom: 23px; }
+  .credits { display: flex; flex-wrap: wrap; gap: 8px; }
+  .credits li { font-size: 12px; line-height: 14.4px; border: 1px solid var(--fg); border-radius: 6px; padding: 8px 16px; }
+  .credits b { font-weight: 600; }
+  .next { display: inline-block; font-size: var(--fs-next); transition: opacity 0.3s; }
+  .next:hover { opacity: 0.6; }
+
+  /* Image rows keep Figma's arrangement; gaps follow the breakpoint */
+  .row { position: relative; aspect-ratio: 1200 / 675; margin-bottom: var(--img-gap); }
+  .cell {
+    position: absolute;
+    left: calc(var(--x) * (100% + var(--img-gap)));
+    width: calc(var(--wf) * (100% + var(--img-gap)) - var(--img-gap));
+    top: calc(var(--y) * (100% + var(--img-gap)));
+    height: calc(var(--hf) * (100% + var(--img-gap)) - var(--img-gap));
+  }
   .cell :global(img), .cell :global(video), .cell :global(.placeholder) { width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius); }
 
-  .case-text { font-size: 16px; line-height: 1.2; max-width: 75%; margin: 13vh auto; }
+  /* ---------- Tablet (810–1439): text between rows ---------- */
+  @media (max-width: 1439.98px) {
+    .case { padding: 52px 0 40px; }
+    .sec { display: block; }
+    .side, .rows { grid-column: auto; }
+    .side-inner { position: static; }
+    h1 { margin-bottom: 16px; }
+    .intro { margin-bottom: 24px; }
+    .sec-intro .side { margin-bottom: 13px; }
+    .body-text { width: 73.4%; margin: 192px auto 184px; }
+    .sec-next { display: grid; grid-template-columns: minmax(0, 1fr); }
+    .sec-next .side { order: 2; margin-top: 61px; }
+  }
 
-  .next { display: block; padding: 18vh 0 10vh; text-align: center; }
-  .next-label { display: block; font-size: clamp(40px, 5vw, 70px); letter-spacing: -0.03em; }
-  .next-title { display: block; margin-top: 12px; color: var(--muted); font-size: 16px; }
-  .next:hover .next-label { opacity: 0.6; }
-
-  /* Stack the grid on small screens so half-width images stay readable */
-  @media (max-width: 760px) {
-    .row { aspect-ratio: auto; display: grid; gap: 8px; }
-    .cell { position: static; width: 100% !important; height: auto !important; aspect-ratio: var(--r); }
-    .case-text { max-width: none; margin: 8vh 0; }
+  /* ---------- Phone (≤809) ---------- */
+  @media (max-width: 809.98px) {
+    .case { padding: 53px 0 32px; }
+    .intro { margin-bottom: 23px; }
+    .sec-intro .side { margin-bottom: 24px; }
+    .body-text { width: 100%; margin: 92px 0 76px; }
+    .sec-next .side { margin-top: 45px; }
   }
 </style>

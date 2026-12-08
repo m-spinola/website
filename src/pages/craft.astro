@@ -1,8 +1,11 @@
 ---
 import Base from '../layouts/Base.astro';
 import layout from '../data/craft-layout.json';
-// Positions and sizes copied from the Framer craft wall (measured at 1440px wide).
-// To add, move or resize a mark, edit src/data/craft-layout.json (values are % of the wall).
+// The wall has one layout per breakpoint, measured from the Framer site:
+//   desktop (≥1440): positions and widths as % of the wall, so it scales up on big screens
+//   tablet / phone: fixed pixel widths, centred at a % of the page, fixed vertical positions
+// Edit src/data/craft-layout.json to move or resize a mark.
+const names = layout.items.map((m) => m.name);
 ---
 <Base
   title="Craft | Miguel Spinola"
@@ -10,31 +13,42 @@ import layout from '../data/craft-layout.json';
 >
   <section class="craft">
     <p class="intro reveal">The hand behind the systems. A decade of logos, lettering and marks, drawn for clients and for practice.</p>
-    <div class="wall" style={`aspect-ratio:${layout.ratio}`}>
+    <div class="wall wall-d" style={`aspect-ratio:${layout.ratio}`}>
       {layout.items.map((m) => (
-        <img
-          class="mark"
-          src={`/craft/${encodeURIComponent(m.name)}.svg`}
-          alt={m.name}
-          loading="lazy"
-          style={`left:${m.l}%;top:${m.t}%;width:${m.w}%;`}
-        />
+        <img class="mark" src={`/craft/${encodeURIComponent(m.name)}.svg`} alt={m.name} loading="lazy" style={`left:${m.l}%;top:${m.t}%;width:${m.w}%;`} />
+      ))}
+    </div>
+    <div class="wall wall-t" style={`height:${layout.tablet.height}px`} aria-hidden="true">
+      {layout.tablet.items.map((m, i) => (
+        <img class="mark" src={`/craft/${encodeURIComponent(names[i])}.svg`} alt="" loading="lazy" style={`left:calc(${m.cx}% - ${m.w / 2}px);top:${m.t}px;width:${m.w}px;`} />
+      ))}
+    </div>
+    <div class="wall wall-p" style={`height:${layout.phone.height}px`} aria-hidden="true">
+      {layout.phone.items.map((m, i) => (
+        <img class="mark" src={`/craft/${encodeURIComponent(names[i])}.svg`} alt="" loading="lazy" style={`left:calc(${m.cx}% - ${m.w / 2}px);top:${m.t}px;width:${m.w}px;`} />
       ))}
     </div>
   </section>
 </Base>
 
 <style>
-  .craft { padding: 22vh 0 16vh; }
-  .intro { font-size: clamp(16px, 1.45vw, 22px); max-width: 30ch; margin: 0 0 10vh 34%; }
+  .craft { padding: 24px 0 140px; }
+  .intro { width: calc((100% - 11 * var(--col-gap)) / 12 * 3 + 2 * var(--col-gap)); margin-bottom: 102px; }
   .wall { position: relative; margin: 0 calc(var(--pad) * -1); }
-  .mark { position: absolute; height: auto; transition: opacity 0.3s; }
+  .mark { position: absolute; height: auto; }
   [data-theme='light'] .mark { filter: invert(1); }
+  .wall-t, .wall-p { display: none; }
 
-  /* Small screens: drop the free layout for a simple two-column wall */
-  @media (max-width: 760px) {
-    .intro { margin-left: 0; }
-    .wall { aspect-ratio: auto !important; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 48px 24px; align-items: center; justify-items: center; }
-    .mark { position: static; width: auto !important; max-width: 100%; max-height: 120px; }
+  @media (max-width: 1439.98px) {
+    .craft { padding: 40px 0 120px; }
+    .intro { width: 467px; margin-bottom: 133px; }
+    .wall-d { display: none; }
+    .wall-t { display: block; }
+  }
+  @media (max-width: 809.98px) {
+    .craft { padding: 34px 0 80px; }
+    .intro { width: 100%; margin-bottom: 75px; }
+    .wall-t { display: none; }
+    .wall-p { display: block; }
   }
 </style>
