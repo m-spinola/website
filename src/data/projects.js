@@ -14,7 +14,7 @@ export const projects = [
     description:
       "Two years of technical publications, campaign work and 120+ diagrams, produced inside Databricks' brand on templates built to hand over.",
     intro:
-      "Databricks publishes constantly, and at volume. Their identity was already set, so the work was never about the brand itself, it was about producing inside it at that rate. It started with a single ebook and a request for someone who knew InDesign properly, and grew 4.5x over two years into publications, campaign work, and the technical diagrams that explain the platform.",
+      "Databricks publishes constantly, and at volume. Their identity was already set, so the work was never about the brand itself, it was about producing inside it at that rate. It started with a single ebook and a request for someone who knew InDesign properly, and grew 4.5x in its first year into publications, campaign work, and the technical diagrams that explain the platform.",
     credits: [
       ['Client', 'Databricks'],
       ['Year', '2024-2026'],
