@@ -37,17 +37,20 @@ const views = ctx => {
 };
 const toggle = v => quiet(v.rise ? "Top" : "Risers", "toggle", null, { font: 13, width: 80 });
 const again = () => round("arrow-clockwise", "Refresh prices", "refresh", null, { frameAlign: "trailing" });
+// Opens the Rift card scanner page in Claude (photo or name search).
+const SCANNER = "https://claude.ai/artifact/6zYYgPZ2KB7aHjndxR8UDP";
+const scan = () => Link(SCANNER, Icon("camera", { label: "Open card scanner", font: 17, style: "bold", color: S.accent, width: 32, height: 32, frameAlign: "trailing" }));
 
 // The hero: the first card's name, its price large, then kind and change. The view switch sits at its top right.
 const hero = (x, v, ctx, refresh) => ZStack({ align: "topTrailing", maxWidth: "infinity", height: 81 },
   VStack({ align: "leading", spacing: 2, height: 81, ...LEFT },
-    second(v.heroLabel + (x.foil ? " \u00B7 Foil" : ""), 15, { padding: { trailing: refresh ? 128 : 88 }, ...LEFT }),
+    second(v.heroLabel + (x.foil ? " \u00B7 Foil" : ""), 15, { padding: { trailing: refresh ? 168 : 128 }, ...LEFT }),
     t(eur(x.now, ctx.locale), 34, "bold", { contentTransition: "numericText", accentable: true }),
     HStack({ spacing: 8, maxWidth: "infinity" }, t(x.name, 15, "semibold", { minScale: 0.7, ...LEFT }), change(x, 15))),
-  HStack({ spacing: 8, height: 32 }, toggle(v), refresh ? again() : null));
+  HStack({ spacing: 8, height: 32 }, toggle(v), scan(), refresh ? again() : null));
 // A List at the top of its column, with Refresh in its corner.
-const topList = (id, title, rows) => ZStack({ align: "topTrailing", ...FULL },
-  List({ id, spacing: 0 }, Header({ height: 32, padding: { trailing: 40 } }, t(title, 17, "semibold", { ...LEFT, minScale: 0.8 })), rows), again());
+const topList = (id, title, rows, button) => ZStack({ align: "topTrailing", ...FULL },
+  List({ id, spacing: 0 }, Header({ height: 32, padding: { trailing: 40 } }, t(title, 17, "semibold", { ...LEFT, minScale: 0.8 })), rows), button);
 
 // The other view's first 2 cards, as plain rows of 2 lines: a block that large does not have.
 const block = (v, ctx) => VStack({ align: "leading", spacing: 0, height: 120, maxWidth: "infinity" }, t(v.other, 15, "semibold", { height: 24, frameAlign: "topLeading" }),
@@ -88,23 +91,25 @@ widget = {
     async toggle(ctx) { ctx.state.view = ctx.state.view === "rise" ? "top" : "rise"; },
     async refresh(ctx) { await widget.load(ctx); },
   },
-  leftOut: { small: ["refresh", "toggle"], medium: ["toggle"] },
+  leftOut: { small: ["refresh", "toggle"], medium: ["toggle", "refresh"] },
   render(ctx) {
     const f = ctx.family, v = views(ctx), items = v.items, col = { ...root, align: "leading", spacing: 0 }, id = f + (v.rise ? "-rise" : "-top");
     if (!items.length) return empty(ctx);
     if (f === "small") return VStack({ ...col, padding: { horizontal: 4, bottom: 4 } },
-      List({ id, spacing: 0 }, Header({ height: 32 }, t(v.rise ? "Risers" : "Top", 15, "semibold", { ...LEFT, minScale: 0.8 })),
-        items.map((x, i) => VStack({ align: "leading", spacing: 4, height: 94, maxWidth: "infinity" },
-          t(x.name, 13, "semibold", { lineLimit: 3, ...LEFT }),
-          Spacer({ minLength: 0 }),
-          HStack({ spacing: 8 }, rank(i, 24), t(eur(x.now, ctx.locale), 28, "bold", { accentable: true, contentTransition: "numericText", minScale: 0.7 }))))));
-    if (f === "medium") return VStack({ ...col, padding: { horizontal: 4, bottom: 4 } }, topList(id, v.title, items.map((x, i) => row(x, i, 47, ctx))));
+      ZStack({ align: "topTrailing", ...FULL },
+        List({ id, spacing: 0 }, Header({ height: 32, padding: { trailing: 34 } }, t(v.rise ? "Gains" : "Top", 15, "semibold", { ...LEFT, minScale: 0.8 })),
+          items.map((x, i) => VStack({ align: "leading", spacing: 4, height: 94, maxWidth: "infinity" },
+            t(x.name, 13, "semibold", { lineLimit: 3, ...LEFT }),
+            Spacer({ minLength: 0 }),
+            HStack({ spacing: 8 }, rank(i, 24), t(eur(x.now, ctx.locale), 28, "bold", { accentable: true, contentTransition: "numericText", minScale: 0.7 }))))),
+        scan()));
+    if (f === "medium") return VStack({ ...col, padding: { horizontal: 4, bottom: 4 } }, topList(id, v.title, items.map((x, i) => row(x, i, 47, ctx)), scan()));
     const rows = (h, from) => { const n = Math.max(2, Math.floor(h / 48)), rh = h / n;
       return items.slice(from).map((x, i) => row(x, i + from, rh, ctx)); };
     const more = v.rise ? "More risers" : "More top singles";
     if (f === "extraWide") return HStack({ ...col, align: "top", spacing: 32 },
       VStack({ align: "leading", spacing: 0, ...FULL }, hero(items[0], v, ctx, false), Spacer({ minLength: 12 }), v.others.length ? block(v, ctx) : null),
-      VStack({ align: "leading", padding: { top: -4 }, ...FULL }, topList(id, more, rows(ctx.height - 40 - 32, 1))));
+      VStack({ align: "leading", padding: { top: -4 }, ...FULL }, topList(id, more, rows(ctx.height - 40 - 32, 1), again())));
     const blockH = f === "extraLarge" && v.others.length ? 120 + 12 : 0;
     return VStack(col, hero(items[0], v, ctx, true), Spacer({ minLength: 12, maxHeight: 12 }),
       blockH ? VStack({ height: blockH, align: "leading", maxWidth: "infinity" }, block(v, ctx), Spacer({ minLength: 0 })) : null,
