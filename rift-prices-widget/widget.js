@@ -13,7 +13,8 @@ const system = ({ ground = { light: "#FFFFFF", dark: "#1F1F1F" }, well = { light
     chip: (value, font = 15, o = {}) => t(value, font, "bold", { color: ground, background: accent, cornerRadius: 10, height: 36, padding: { horizontal: 8 }, ...o }),
     root: { containerBackground: { linear: [ground, ground] }, tint: accent, color: ink, lineGap: 3, padding: 4, ...FULL } }; };
 const P = (light, dark) => ({ light, dark }), LEFT = { maxWidth: "infinity", frameAlign: "leading" };
-const S = system({ ground: P("#9E0117", "#69040D"), well: P("#810010", "#4F0107"), ink: "#FFFFFF", gray: P("#FFFFFFC7", "#FFFFFFB8"), accent: "#FFD57B", muted: P("#FFFFFFBF", "#FFFFFF9E") });
+const S = system({ ground: P("#FAF9F5", "#262624"), well: P("#F0EEE6", "#30302E"), ink: P("#141413", "#FAF9F5"), gray: P("#141413B3", "#FAF9F5B3"), accent: P("#B5532F", "#D97757"), muted: P("#1414139E", "#FAF9F58C") });
+const UP = P("#2F7D4F", "#6CC08B"), DOWN = P("#B3412E", "#E88672");
 const { t, second, root, chip, quiet, round } = S;
 
 const FMT = new Map();
@@ -23,7 +24,7 @@ const short = (v, locale) => num(locale, { style: "currency", currency: "EUR", n
 const pctText = (p, long) => (p == null ? "\u2013" : Math.abs(p) < 0.05 ? "0%" + (long ? " vs 7-day avg" : "") : (p > 0 ? "+" : "\u2212") + (Math.abs(p) >= 10 ? Math.round(Math.abs(p)) : Math.abs(p).toFixed(1)) + "%" + (long ? " vs 7-day avg" : ""));
 const kind = x => [x.foil ? "Foil" : "", x.set].filter(Boolean).join(" \u00B7 ") || "Single";
 const link = x => "https://www.cardmarket.com/en/Riftbound/Products/Search?searchString=" + encodeURIComponent(x.name);
-const change = (x, font = 13, long = false, o = {}) => t(pctText(x.pct, long), font, x.pct > 0 ? "semibold" : "regular", { color: x.pct > 0 ? S.accent : S.gray, fixedSize: true, monospacedDigit: true, ...o });
+const change = (x, font = 13, long = false, o = {}) => t(pctText(x.pct, long), font, x.pct > 0 ? "semibold" : "regular", { color: x.pct > 0.05 ? UP : x.pct < -0.05 ? DOWN : S.gray, fixedSize: true, monospacedDigit: true, ...o });
 const rank = (i, size = 28) => chip(String(i + 1), 13, { width: size, height: size, cornerRadius: 8, padding: 0, label: "Rank " + (i + 1) });
 
 // One row: rank chip, the whole name on line 1; price, kind and 7-day change on line 2.

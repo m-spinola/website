@@ -1,5 +1,5 @@
 {
- "skill": "e448275f.2b710b28",
+ "skill": "e448275f.ca61fff4",
  "harness": "1.1",
  "name": "Riftbound Prices",
  "prompt": "An iPhone widget similar to the Rift TCG Scanner app, with Riftbound card prices from Cardmarket Europe, with a button that opens the card scanner to scan a card or type its name",
@@ -9,7 +9,7 @@
   "idea": "Which Riftbound singles are worth most on Cardmarket",
   "hero": "the top card's Cardmarket trend price in euros, with its name and 7-day change",
   "archetype": "color-coded list",
-  "palette": "deep red ground, gold rank chips, white ink",
+  "palette": "Claude off-white and charcoal ground, dark ink, Claude orange rank chips, green and red changes",
   "type": "default"
  },
  "hosts": [
