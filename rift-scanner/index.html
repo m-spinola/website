@@ -4,215 +4,267 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rift card scanner</title>
-<meta name="claude:search" content="A phone-first scanner for Riftbound trading cards. Take a photo of a card, Claude identifies it, and the page shows its Cardmarket trend price in euros for normal and foil versions, with the 7-day change. You can also type a card name. Dark violet scanner screen with a card-shaped viewfinder.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<meta name="claude:search" content="A simple scanner for Riftbound trading cards. Take a photo of a card, Claude reads its title and set, and the page shows its Cardmarket trend price in euros for normal and foil versions, with the 7-day change. You can also search by card name. Plain, app-like layout in light and dark.">
 <style>
-:root{color-scheme:dark;--bg:#160c2a;--panel:#241543;--line:#3a2766;--ink:#f4f0ff;--soft:#b9aed6;--acc:#3ee0c8;--up:#3ee0c8;--down:#ff8a9a}
+:root{--font:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color-scheme:light dark;--bg:light-dark(#faf9f5,#262624);--card:light-dark(#ffffff,#30302e);--ink:light-dark(#141413,#faf9f5);--soft:light-dark(#6b6a66,#a6a49e);--line:light-dark(#e6e3da,#3d3d3a);--acc:#c96442;--up:light-dark(#2f7d4f,#6cc08b);--down:light-dark(#b3412e,#e88672)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-main{max-width:560px;margin:0 auto;padding:16px 16px 40px}
-header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-h1{font:700 32px/1.05 "Chakra Petch",sans-serif;margin:0}
-h2{font:700 20px/1.1 "Chakra Petch",sans-serif;margin:0 0 10px}
-.asof{color:var(--soft);font-size:13px}
-#shot{position:relative;display:grid;place-items:center;aspect-ratio:63/88;max-height:62vh;margin:0 auto;width:100%;max-width:400px;border-radius:22px;background:var(--panel);overflow:hidden;cursor:pointer}
-#shot:focus-within{outline:3px solid var(--acc);outline-offset:3px}
-#shot input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
-#shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.corner{position:absolute;width:44px;height:44px;border:4px solid var(--acc);pointer-events:none}
-.c1{top:18px;left:18px;border-right:0;border-bottom:0;border-radius:12px 0 0 0}.c2{top:18px;right:18px;border-left:0;border-bottom:0;border-radius:0 12px 0 0}
-.c3{bottom:18px;left:18px;border-right:0;border-top:0;border-radius:0 0 0 12px}.c4{bottom:18px;right:18px;border-left:0;border-top:0;border-radius:0 0 12px 0}
-.cta{position:relative;text-align:center;pointer-events:none;padding:24px}
-.lens{width:84px;height:84px;margin:0 auto 14px;border-radius:50%;background:var(--acc);display:grid;place-items:center}
-.lens svg{width:40px;height:40px}
-.cta b{display:block;font:700 24px/1.1 "Chakra Petch",sans-serif}
-.cta span{color:var(--soft);font-size:15px}
-#status{position:absolute;left:0;right:0;bottom:0;padding:14px 16px;background:rgba(22,12,42,.88);font-weight:600;text-align:center;display:none}
-#shot.busy #status{display:block}
-#shot.busy .scan{position:absolute;left:8%;right:8%;height:3px;background:var(--acc);top:10%;animation:sweep 1.6s ease-in-out infinite alternate}
-@keyframes sweep{to{top:85%}}
-@media(prefers-reduced-motion:reduce){#shot.busy .scan{animation:none;top:50%}}
-#result{margin-top:18px;background:var(--panel);border-radius:22px;padding:20px}
-#result[hidden],.hide{display:none}
-.name{font:700 26px/1.1 "Chakra Petch",sans-serif;margin:0}
-.meta{color:var(--soft);font-size:15px;margin:4px 0 14px}
-.price{font:700 48px/1 "Chakra Petch",sans-serif;color:var(--acc)}
-.chg{font-weight:600;font-size:15px;margin-top:6px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);overflow-x:clip}
+main{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:22px;font-weight:600;margin:0}
+h2{font-size:15px;font-weight:600;margin:24px 0 8px}
+.sub{color:var(--soft);font-size:14px;margin:2px 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.scan{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border-radius:12px;background:var(--acc);color:#fff;font:600 16px/1 var(--font);cursor:pointer}
+.scan:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.scan input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.scan svg{width:20px;height:20px}
+.tip{color:var(--soft);font-size:13px;margin:8px 0 0;text-align:center}
+.hide,[hidden]{display:none!important}
+#busy{display:flex;align-items:center;gap:12px;margin-top:12px}
+#busy img,.thumb{width:56px;height:78px;object-fit:cover;border-radius:6px;border:1px solid var(--line);flex:none}
+.dots::after{content:"";animation:d 1.2s steps(4) infinite}
+@keyframes d{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+@media(prefers-reduced-motion:reduce){.dots::after{animation:none;content:"..."}}
+#result{margin-top:12px}
+.top{display:flex;gap:14px;align-items:flex-start}
+.name{font-size:18px;font-weight:600;margin:0;line-height:1.25}
+.meta{color:var(--soft);font-size:14px;margin:2px 0 0}
+.price{font-size:34px;font-weight:600;margin:14px 0 0;letter-spacing:-.01em}
+.chg{font-size:14px;margin-top:2px}
 .up{color:var(--up)}.down{color:var(--down)}.flat{color:var(--soft)}
-.both{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
-.both div{border:1px solid var(--line);border-radius:14px;padding:10px 12px}
-.both small{display:block;color:var(--soft);font-size:13px}
-.both strong{font-size:20px}
-.btns{display:flex;gap:10px;flex-wrap:wrap}
-a.btn,button.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:12px;font:600 15px Inter,sans-serif;text-decoration:none;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
-a.btn.main{background:var(--acc);color:#0d0820;border-color:var(--acc)}
-.btn:focus-visible,input:focus-visible,.row:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pair{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.pair small{display:block;color:var(--soft);font-size:13px}
+.pair strong{font-weight:600}
 .note{color:var(--soft);font-size:14px;margin:12px 0 0}
-.list{display:grid;gap:8px;margin-top:10px}
-.row{display:flex;justify-content:space-between;gap:12px;align-items:center;width:100%;min-height:52px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--ink);font:500 15px Inter,sans-serif;text-align:left;cursor:pointer}
-.row span:first-child{overflow-wrap:anywhere}
+.actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:500 15px var(--font);text-decoration:none;cursor:pointer}
+.btn:focus-visible,.row:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 14px;border:0;border-top:1px solid var(--line);background:transparent;color:var(--ink);font:15px/1.3 var(--font);text-align:left;cursor:pointer}
+.row:first-child{border-top:0}
+.row span{overflow-wrap:anywhere}
 .row small{display:block;color:var(--soft);font-size:13px}
-.row b{white-space:nowrap;font-weight:600}
-section.more{margin-top:26px}
-#q{width:100%;min-height:48px;font:16px Inter,sans-serif;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.row b{font-weight:500;white-space:nowrap}
+#q{width:100%;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:16px var(--font);margin-bottom:8px}
 footer{color:var(--soft);font-size:13px;margin-top:28px}
-footer a{color:var(--soft)}
 </style>
 </head>
 <body>
 <main>
-  <header>
-    <h1>Rift scanner</h1>
-    <span class="asof" id="asof">Cardmarket prices</span>
-  </header>
+  <h1>Rift card scanner</h1>
+  <p class="sub" id="asof">Cardmarket prices</p>
 
-  <label id="shot">
-    <input id="cam" type="file" accept="image/*" capture="environment" aria-label="Take a photo of a card">
-    <img id="preview" alt="" hidden>
-    <i class="corner c1"></i><i class="corner c2"></i><i class="corner c3"></i><i class="corner c4"></i>
-    <div class="cta" id="cta">
-      <div class="lens"><svg viewBox="0 0 24 24" fill="none" stroke="#0d0820" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></div>
-      <b>Tap to scan a card</b>
-      <span>Fill the frame with the card, flat and well lit</span>
+  <div class="card">
+    <label class="scan">
+      <input id="cam" type="file" accept="image/*" capture="environment" aria-label="Scan a card">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      <span>Scan a card</span>
+    </label>
+    <p class="tip">Card flat, filling the photo, no glare on the title or the bottom line.</p>
+    <div id="busy" hidden><img id="busyImg" alt=""><span id="busyText" class="dots">Reading the card</span></div>
+  </div>
+
+  <div id="result" class="card" hidden aria-live="polite">
+    <div class="top">
+      <img class="thumb" id="rImg" alt="Your photo" hidden>
+      <div>
+        <p class="name" id="rName"></p>
+        <p class="meta" id="rMeta"></p>
+      </div>
     </div>
-    <i class="scan"></i>
-    <div id="status">Reading the card…</div>
-  </label>
-
-  <section id="result" hidden aria-live="polite">
-    <p class="name" id="rName"></p>
-    <p class="meta" id="rMeta"></p>
     <div class="price" id="rPrice"></div>
     <div class="chg" id="rChg"></div>
-    <div class="both" id="rBoth"></div>
-    <div class="btns">
-      <a class="btn main" id="rLink" href="#" target="_blank" rel="noopener">Open on Cardmarket</a>
-      <button class="btn" id="again" type="button">Scan another</button>
+    <div class="pair" id="rPair"></div>
+    <p class="note" id="rNote" hidden></p>
+    <div class="actions">
+      <a class="btn" id="rLink" href="#" target="_blank" rel="noopener">Open on Cardmarket</a>
+      <button class="btn" id="rFoil" type="button"></button>
     </div>
-    <p class="note" id="rNote"></p>
-    <div id="versions" class="hide"><h2 style="margin-top:18px">Other versions</h2><div class="list" id="vList"></div></div>
-    <div id="guesses" class="hide"><h2 style="margin-top:18px">Did you mean</h2><div class="list" id="gList"></div></div>
-  </section>
+  </div>
 
-  <section class="more">
-    <h2>Find by name</h2>
-    <input id="q" type="search" placeholder="Jinx, Loose Cannon" autocomplete="off" aria-label="Card name">
-    <div class="list" id="qList"></div>
-  </section>
+  <section id="versionsBox" hidden><h2>Other versions</h2><div class="list" id="versions"></div></section>
+  <section id="guessBox" hidden><h2>Not this card?</h2><div class="list" id="guesses"></div></section>
 
-  <section class="more hide" id="recentBox">
-    <h2>Recent scans</h2>
-    <div class="list" id="recent"></div>
-  </section>
+  <h2>Search</h2>
+  <input id="q" type="search" placeholder="Card name" autocomplete="off" aria-label="Card name">
+  <div class="list" id="qList" hidden></div>
+  <p class="note" id="msg" hidden></p>
 
-  <footer>Trend prices from the Cardmarket price guide, in euros, as of <span id="asof2">today</span>. "7-day" compares the trend with the 7-day average sale. Set names are matched from Cardmarket's set numbers; cards from small or promo sets show none.</footer>
+  <section id="recentBox" hidden><h2>Recent</h2><div class="list" id="recent"></div></section>
+
+  <footer>Trend prices from the Cardmarket price guide, in euros. The change compares the trend with the 7-day average sale. Set names are matched from Cardmarket's set numbers; cards from small or promo sets show none.</footer>
 </main>
 
 <script>
 {
 const AS_OF = "2026-12-20";
+const SET_CODES = { OGN: "Origins", SFD: "Spiritforged", UNL: "Unleashed", VEN: "Vendetta", RAD: "Radiance" };
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const fmt = new Intl.NumberFormat(navigator.language || "en", { style: "currency", currency: "EUR" });
 const eur = v => (v > 0 ? fmt.format(v) : "–");
-const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 const link = name => "https://www.cardmarket.com/en/Riftbound/Products/Search?searchString=" + encodeURIComponent(name);
-const pct = (now, was) => (now > 0 && was >= 1 ? (now / was - 1) * 100 : null);
+const top = c => Math.max(c.trend || 0, c.trendFoil || 0);
+const show = (el, on) => { el.hidden = !on; };
 
-const day = new Date(AS_OF + "T12:00:00Z").toLocaleDateString(navigator.language || "en", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-$("asof").textContent = "Cardmarket prices · " + day;
-$("asof2").textContent = day;
+$("asof").textContent = "Cardmarket prices from " + new Date(AS_OF + "T12:00:00Z").toLocaleDateString(navigator.language || "en", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
-let cards = [], byName = new Map(), sample = null, canSee = false;
-
+let byName = new Map(), sample = null, canSee = false, current = null;
 const ready = fetch("prices.json").then(r => r.json()).then(rows => {
-  cards = rows;
   for (const c of rows) { const k = norm(c.name); if (!byName.has(k)) byName.set(k, []); byName.get(k).push(c); }
-}).catch(() => { $("rNote").textContent = "The price list did not load. Reload the page."; });
+}).catch(() => say("The price list did not load. Reload the page."));
 
-// Words shared between two names, with a bonus for the same first word (the champion).
-const score = (a, b) => { const A = a.split(" "), B = new Set(b.split(" ")); let hit = 0; for (const w of A) if (B.has(w)) hit++; return hit / Math.max(A.length, B.size) + (A[0] === b.split(" ")[0] ? 0.3 : 0) + (b.startsWith(a) ? 0.4 : 0); };
+function say(text) { $("msg").textContent = text || ""; show($("msg"), !!text); }
+
+// Fuzzy name match: shared words, a bonus for the same first word (usually the champion) and for a prefix.
+const score = (a, b) => { const A = a.split(" "), Bw = b.split(" "), B = new Set(Bw); let hit = 0; for (const w of A) if (B.has(w)) hit++;
+  return hit / Math.max(A.length, B.size) + (A[0] === Bw[0] ? 0.3 : 0) + (b.startsWith(a) ? 0.4 : 0); };
 const findNames = (q, n = 6) => { const k = norm(q); if (!k) return []; if (byName.has(k)) return [k];
   return [...byName.keys()].map(name => [name, score(k, name)]).filter(x => x[1] > 0.25).sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]); };
-const best = list => list.slice().sort((a, b) => Math.max(b.trend || 0, b.trendFoil || 0) - Math.max(a.trend || 0, a.trendFoil || 0));
 
-function change(now, was) { const p = pct(now, was);
+// Pick the printing. Cardmarket doesn't label printings that share a name, so go by price tier within the set the photo shows:
+// a Legend is the cheapest, a special print (alt art, signature, overnumbered) the priciest, a regular card the one in the middle.
+function choose(list, read) {
+  const set = SET_CODES[(read.setCode || "").toUpperCase()] || "";
+  const inSet = set ? list.filter(c => c.set === set) : [];
+  const pool = (inSet.length ? inSet : list).filter(c => top(c) > 0);
+  const sorted = (pool.length ? pool : list).slice().sort((a, b) => top(a) - top(b));
+  const i = read.special === true ? sorted.length - 1 : read.kind === "legend" ? 0 : Math.floor((sorted.length - 1) / 2);
+  return { card: sorted[i], setMatched: !!inSet.length, guessed: sorted.length > 1 };
+}
+
+function change(now, was) {
+  const p = now > 0 && was >= 1 ? (now / was - 1) * 100 : null;
   if (p == null) return '<span class="flat">No 7-day average yet</span>';
   if (Math.abs(p) < 0.5) return '<span class="flat">Flat over 7 days</span>';
-  return '<span class="' + (p > 0 ? "up" : "down") + '">' + (p > 0 ? "▲ +" : "▼ −") + Math.abs(p).toFixed(Math.abs(p) >= 10 ? 0 : 1) + "% vs 7-day average</span>"; }
+  return '<span class="' + (p > 0 ? "up" : "down") + '">' + (p > 0 ? "+" : "−") + Math.abs(p).toFixed(Math.abs(p) >= 10 ? 0 : 1) + "% vs 7-day average</span>";
+}
 
-function show(card, foil, others, guesses, note) {
+function render() {
+  const { card, foil, others, guesses, note, photo } = current;
   const useFoil = foil ? card.trendFoil > 0 : !(card.trend > 0);
   const now = useFoil ? card.trendFoil : card.trend, was = useFoil ? card.avg7Foil : card.avg7;
   $("rName").textContent = card.name;
-  $("rMeta").textContent = [card.set, useFoil ? "Foil" : "Normal"].filter(Boolean).join(" · ");
+  $("rMeta").textContent = [card.set || "Other set", useFoil ? "Foil" : "Normal"].join(" · ");
   $("rPrice").textContent = eur(now);
   $("rChg").innerHTML = change(now, was);
-  $("rBoth").innerHTML = '<div><small>Normal</small><strong>' + esc(eur(card.trend)) + '</strong></div><div><small>Foil</small><strong>' + esc(eur(card.trendFoil)) + "</strong></div>";
+  $("rPair").innerHTML = "<div><small>Normal</small><strong>" + esc(eur(card.trend)) + "</strong></div><div><small>Foil</small><strong>" + esc(eur(card.trendFoil)) + "</strong></div>";
   $("rLink").href = link(card.name);
-  $("rNote").textContent = note || "";
+  $("rFoil").textContent = useFoil ? "Show normal" : "Show foil";
+  show($("rFoil"), card.trend > 0 && card.trendFoil > 0);
+  $("rNote").textContent = note || ""; show($("rNote"), !!note);
+  if (photo) $("rImg").src = photo; show($("rImg"), !!photo);
+  show($("result"), true);
+
   const vs = (others || []).filter(c => c !== card);
-  $("versions").classList.toggle("hide", !vs.length);
-  $("vList").innerHTML = vs.map((c, i) => '<button class="row" type="button" data-v="' + i + '"><span>' + esc(c.set || "Other set") + "<small>Normal " + esc(eur(c.trend)) + "</small></span><b>Foil " + esc(eur(c.trendFoil)) + "</b></button>").join("");
-  $("vList").onclick = e => { const b = e.target.closest("[data-v]"); if (b) show(vs[+b.dataset.v], foil, others, guesses, note); };
-  const gs = (guesses || []).slice(1);
-  $("guesses").classList.toggle("hide", !gs.length);
-  $("gList").innerHTML = gs.map((k, i) => { const c = best(byName.get(k))[0]; return '<button class="row" type="button" data-g="' + i + '"><span>' + esc(c.name) + "<small>" + esc(c.set || "Other set") + "</small></span><b>" + esc(eur(Math.max(c.trend || 0, c.trendFoil || 0))) + "</b></button>"; }).join("");
-  $("gList").onclick = e => { const b = e.target.closest("[data-g]"); if (b) pick(gs[+b.dataset.g], foil, [], note); };
-  $("result").hidden = false;
-  $("result").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  $("versions").innerHTML = vs.map((c, i) => '<button class="row" type="button" data-i="' + i + '"><span>' + esc(c.set || "Other set") + "<small>Normal " + esc(eur(c.trend)) + "</small></span><b>Foil " + esc(eur(c.trendFoil)) + "</b></button>").join("");
+  $("versions").onclick = e => { const b = e.target.closest("[data-i]"); if (b) { current.card = vs[+b.dataset.i]; current.note = ""; render(); } };
+  show($("versionsBox"), vs.length > 0);
+
+  const gs = (guesses || []).filter(k => norm(card.name) !== k);
+  $("guesses").innerHTML = gs.map((k, i) => { const c = byName.get(k)[0]; return '<button class="row" type="button" data-i="' + i + '"><span>' + esc(c.name) + "<small>" + esc(c.set || "Other set") + "</small></span><b>" + esc(eur(Math.max(...byName.get(k).map(top)))) + "</b></button>"; }).join("");
+  $("guesses").onclick = e => { const b = e.target.closest("[data-i]"); if (b) open(gs[+b.dataset.i], { foil: current.foil, photo: current.photo }); };
+  show($("guessBox"), gs.length > 0);
 }
-function pick(key, foil, guesses, note) { const list = best(byName.get(key) || []); if (list.length) { show(list[0], foil, list, guesses, note); remember(list[0], foil); } }
 
-// Recent scans stay in this browser only.
+function open(key, { foil = false, read = {}, guesses = [], note = "", photo = "" } = {}) {
+  const list = byName.get(key) || []; if (!list.length) return;
+  const pick = choose(list, read);
+  const extra = pick.guessed && list.length > 1 ? (pick.setMatched ? "Several printings in this set: check Other versions." : "Set not read: check Other versions.") : "";
+  current = { card: pick.card, foil, others: list.slice().sort((a, b) => top(b) - top(a)), guesses, note: [note, extra].filter(Boolean).join(" "), photo };
+  render(); remember(pick.card, foil);
+  $("result").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+$("rFoil").addEventListener("click", () => { if (!current) return; const useFoil = current.foil ? current.card.trendFoil > 0 : !(current.card.trend > 0); current.foil = !useFoil; render(); });
+
+// Recent cards stay on this device only.
 const KEY = "rift-scanner-recent";
-function loadRecent() { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } }
-function remember(card, foil) { try { const r = loadRecent().filter(x => x.name !== card.name); r.unshift({ name: card.name, foil: !!foil }); localStorage.setItem(KEY, JSON.stringify(r.slice(0, 8))); } catch {} drawRecent(); }
-function drawRecent() { const r = loadRecent().filter(x => byName.has(norm(x.name)));
-  $("recentBox").classList.toggle("hide", !r.length);
-  $("recent").innerHTML = r.map((x, i) => { const c = best(byName.get(norm(x.name)))[0], v = x.foil && c.trendFoil > 0 ? c.trendFoil : c.trend || c.trendFoil; return '<button class="row" type="button" data-r="' + i + '"><span>' + esc(c.name) + "<small>" + esc([c.set, x.foil ? "Foil" : ""].filter(Boolean).join(" · ") || "Other set") + "</small></span><b>" + esc(eur(v)) + "</b></button>"; }).join("");
-  $("recent").onclick = e => { const b = e.target.closest("[data-r]"); if (b) { const x = r[+b.dataset.r]; pick(norm(x.name), x.foil, [], ""); } }; }
+const loadRecent = () => { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } };
+function remember(card, foil) { try { const r = loadRecent().filter(x => !(x.name === card.name && x.set === card.set)); r.unshift({ name: card.name, set: card.set, foil: !!foil }); localStorage.setItem(KEY, JSON.stringify(r.slice(0, 8))); } catch {} drawRecent(); }
+function drawRecent() {
+  const r = loadRecent().filter(x => byName.has(norm(x.name)));
+  $("recent").innerHTML = r.map((x, i) => { const list = byName.get(norm(x.name)), c = list.find(y => y.set === x.set) || list[0], v = x.foil && c.trendFoil > 0 ? c.trendFoil : c.trend || c.trendFoil;
+    return '<button class="row" type="button" data-i="' + i + '"><span>' + esc(c.name) + "<small>" + esc([c.set || "Other set", x.foil ? "Foil" : ""].filter(Boolean).join(" · ")) + "</small></span><b>" + esc(eur(v)) + "</b></button>"; }).join("");
+  $("recent").onclick = e => { const b = e.target.closest("[data-i]"); if (!b) return; const x = r[+b.dataset.i], list = byName.get(norm(x.name)), c = list.find(y => y.set === x.set) || list[0];
+    current = { card: c, foil: x.foil, others: list.slice().sort((a, b) => top(b) - top(a)), guesses: [], note: "", photo: "" }; render(); $("result").scrollIntoView({ block: "start" }); };
+  show($("recentBox"), r.length > 0);
+}
 
-// Make the photo small enough to send: longest side 1280 px, JPEG.
-async function shrink(file) { const url = URL.createObjectURL(file);
-  try { const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = url; });
-    const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
-    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-    return await new Promise(ok => c.toBlob(b => ok(b || file), "image/jpeg", 0.85)); } finally { URL.revokeObjectURL(url); } }
+// Claude reads images best around 1568 px on the long side.
+async function shrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = url; });
+    const k = Math.min(1, 1568 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise(ok => c.toBlob(b => ok(b || file), "image/jpeg", 0.9));
+  } finally { URL.revokeObjectURL(url); }
+}
 
-const PROMPT = 'This photo should show one card from the Riftbound: League of Legends Trading Card Game. Read the card\'s printed title exactly, including the part after the comma when it has one (for example "Jinx, Loose Cannon" or "Lee Sin, Blind Monk"). Say whether the card looks foil (a shiny or rainbow holographic surface). Reply with JSON only, in this shape: {"name": "the exact title, or null if this is not a Riftbound card or the title cannot be read", "foil": true or false, "confidence": a number from 0 to 1}.';
+const READ = `This photo should show one card from the Riftbound: League of Legends Trading Card Game.
+Read it carefully:
+- "name": the card's printed title exactly as written, including the part after the comma when there is one (for example "Jinx, Loose Cannon", "Lee Sin, Blind Monk"). Battlefields, runes and legends count too. Ignore any text that is not the title.
+- "setCode": the 3-letter set code printed at the bottom of the card near the collector number (for example OGN, SFD, UNL, VEN, RAD), or null if you cannot read it.
+- "number": the collector number as printed (for example "123/298"), or null.
+- "foil": true if the card surface looks foil or holographic (shine, rainbow sheen), else false.
+- "kind": "legend" if the card's type line says Legend, "battlefield" for a battlefield, "rune" for a rune, else "card".
+- "special": true if it is a special printing: an alternate or full art, a signature card, a showcase card, or a collector number higher than the set total; else false.
+- "confidence": 0 to 1 for how sure you are of the name.
+If this is not a Riftbound card, or the title cannot be read, set "name" to null.
+Reply with JSON only: {"name": ..., "setCode": ..., "number": ..., "kind": ..., "foil": ..., "special": ..., "confidence": ...}`;
+
+const PICK = (read, names) => `This photo shows a Riftbound: League of Legends Trading Card Game card. A first look read its title as "${read}", which is not an exact card name.
+Here are the real card names that come closest:
+${names.map((n, i) => (i + 1) + ". " + n).join("\n")}
+Look at the card's printed title again and pick the name it matches. Reply with JSON only: {"pick": the number of the matching name, or 0 if none of them is this card}.`;
 
 $("cam").addEventListener("change", async e => {
   const file = e.target.files && e.target.files[0]; e.target.value = "";
   if (!file) return;
-  const shot = $("shot"), pv = $("preview");
-  pv.src = URL.createObjectURL(file); pv.hidden = false; $("cta").classList.add("hide");
-  if (!sample || !canSee) { $("result").hidden = true; $("q").focus(); $("qList").innerHTML = '<p class="note">Photo reading is not available in this view. Type the card name instead.</p>'; return; }
-  shot.classList.add("busy"); $("status").textContent = "Reading the card…";
+  say("");
+  const photo = URL.createObjectURL(file);
+  if (!sample || !canSee) { say("Photo reading isn't available in this view. Search by name instead."); $("q").focus(); return; }
+  $("busyImg").src = photo; $("busyText").textContent = "Reading the card"; show($("busy"), true);
   try {
     await ready;
     const blob = await shrink(file);
-    const ans = await sample.json(PROMPT, { images: [blob], modelTier: "default" });
-    const name = ans && typeof ans.name === "string" ? ans.name : "";
-    if (!name) { $("status").textContent = "Couldn't read a Riftbound card. Try again closer, with less glare."; setTimeout(() => shot.classList.remove("busy"), 2600); return; }
-    const keys = findNames(name);
-    if (!keys.length) { shot.classList.remove("busy"); $("q").value = name; search(); $("qList").insertAdjacentHTML("afterbegin", '<p class="note">Read "' + esc(name) + '", but it is not in the price list. Pick a close match or edit the name.</p>'); $("q").scrollIntoView({ block: "center" }); return; }
-    shot.classList.remove("busy");
-    const exact = norm(name) === keys[0];
-    pick(keys[0], !!ans.foil, keys, exact ? (ans.confidence < 0.6 ? "Not fully sure about this read: check the name." : "") : 'Read "' + name + '": closest match shown.');
+    const read = await sample.json(READ, { images: [blob], modelTier: "default" }) || {};
+    const name = typeof read.name === "string" ? read.name.trim() : "";
+    if (!name) { show($("busy"), false); say("Couldn't read a Riftbound card title. Try again closer, with less glare."); return; }
+    let keys = findNames(name, 12), note = "";
+    if (!keys.length || norm(name) !== keys[0]) {
+      // Second look: let Claude choose from real names, with the same champion's cards added.
+      const first = norm(name).split(" ")[0];
+      const pool = [...new Set([...keys, ...[...byName.keys()].filter(k => k.split(" ")[0] === first)])].slice(0, 20);
+      if (pool.length) {
+        $("busyText").textContent = "Checking the name";
+        const names = pool.map(k => byName.get(k)[0].name);
+        const ans = await sample.json(PICK(name, names), { images: [blob], modelTier: "default" }) || {};
+        const i = Number(ans.pick) - 1;
+        if (i >= 0 && i < pool.length) keys = [pool[i], ...pool.filter((_, j) => j !== i)].slice(0, 6);
+        else note = 'Read "' + name + '", which is not in the price list.';
+      }
+    } else if (typeof read.confidence === "number" && read.confidence < 0.6) note = "Not fully sure of this read: check the name.";
+    show($("busy"), false);
+    if (!keys.length) { $("q").value = name; search(); say('Read "' + name + '", but found no card by that name. Edit the search or try another photo.'); return; }
+    open(keys[0], { foil: !!read.foil, read, guesses: keys.slice(1, 6), note, photo });
   } catch (err) {
-    shot.classList.remove("busy");
-    const msg = err && err.code === "rate_limited" ? "Too many scans just now. Wait a minute and try again." : err && err.code === "not_granted" ? "Claude was not allowed to read photos here. Type the name below instead." : "Something went wrong reading the photo. Try again.";
-    $("result").hidden = true; $("qList").innerHTML = '<p class="note">' + esc(msg) + "</p>";
+    show($("busy"), false);
+    say(err && err.code === "rate_limited" ? "Too many scans just now. Wait a minute and try again."
+      : err && err.code === "not_granted" ? "Claude isn't allowed to read photos here. Search by name instead."
+      : "Something went wrong reading the photo. Try again.");
   }
 });
 
-$("again").addEventListener("click", () => { $("result").hidden = true; $("preview").hidden = true; $("cta").classList.remove("hide"); scrollTo({ top: 0 }); $("cam").click(); });
-
-function search() { const keys = findNames($("q").value, 8);
-  $("qList").innerHTML = keys.map((k, i) => { const c = best(byName.get(k))[0]; return '<button class="row" type="button" data-q="' + i + '"><span>' + esc(c.name) + "<small>" + esc(c.set || "Other set") + "</small></span><b>" + esc(eur(Math.max(c.trend || 0, c.trendFoil || 0))) + "</b></button>"; }).join("");
-  $("qList").onclick = e => { const b = e.target.closest("[data-q]"); if (b) pick(keys[+b.dataset.q], false, [], ""); }; }
+function search() {
+  const keys = findNames($("q").value, 8);
+  $("qList").innerHTML = keys.map((k, i) => { const list = byName.get(k); return '<button class="row" type="button" data-i="' + i + '"><span>' + esc(list[0].name) + "<small>" + esc(list.length > 1 ? list.length + " versions" : list[0].set || "Other set") + "</small></span><b>" + esc(eur(Math.max(...list.map(top)))) + "</b></button>"; }).join("");
+  $("qList").onclick = e => { const b = e.target.closest("[data-i]"); if (b) open(keys[+b.dataset.i]); };
+  show($("qList"), keys.length > 0);
+}
 $("q").addEventListener("input", () => ready.then(search));
 
 ready.then(drawRecent);
